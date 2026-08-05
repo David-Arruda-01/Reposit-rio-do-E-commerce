@@ -10,8 +10,11 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
+
 #[Fillable(['name', 'email', 'password', 'term'])]
 #[Hidden(['password', 'remember_token'])]
+
+//modelo para a tabela "users" (usuários)
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
@@ -22,11 +25,39 @@ class User extends Authenticatable
      *
      * @return array<string, string>
      */
+    protected $fillable = [
+        'name',
+        'email',
+        'password',
+        'is_seller',
+        'cpf',
+        'phone',
+        'address',
+    ];
+
+    protected $hidden = [
+        'password',
+        'remember_token',
+    ];
+
+    /**
+     * O Laravel cuidará da Criptografia (Encrypt) e Descriptografia (Decrypt) automaticamente
+     */
     protected function casts(): array
     {
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'is_seller' => 'boolean',
+            'cpf' => 'encrypted',     // <-- Criptografado no MySQL
+            'phone' => 'encrypted',   // <-- Criptografado no MySQL
+            'address' => 'encrypted', // <-- Criptografado no MySQL
         ];
+    }
+
+    // Adicione dentro da classe User:
+    public function products()
+    {
+        return $this->hasMany(Product::class, 'user_id');
     }
 }

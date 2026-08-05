@@ -13,15 +13,17 @@ return new class extends Migration
     {
         Schema::create('products', function (Blueprint $table) {
             $table->id();
+            $table->foreignId('user_id')->constrained()->onDelete('cascade'); // ID do Vendedor
             $table->string('name');
-            $table->text('descricao')->nullable();
+            $table->text('description')->nullable();
+            $table->decimal('price', 10, 2);
+            $table->enum('type', ['product', 'service'])->default('product'); // Produto ou Serviço
+            $table->string('image')->nullable();
+            $table->boolean('is_featured')->default(false); // Destaque pago
             $table->timestamps();
         });
     }
 
-    /**
-     * Reverse the migrations.
-     */
     public function down(): void
     {
         Schema::dropIfExists('products');
