@@ -1,5 +1,5 @@
 <x-guest-layout>
-    <form method="POST" action="{{ route('register') }}">
+    <form method="POST" action="{{ route('register') }}" id="register-form">
         @csrf
 
         <!-- Name -->
@@ -38,19 +38,40 @@
 
             <x-input-error :messages="$errors->get('password_confirmation')" class="mt-2" />
         </div>
-            <div class="flex items-center">
-                <input id="terms" type="checkbox" class="rounded border-gray-300 text-indigo-600 shadow-sm focus:ring-indigo-500" name="terms">
-                <label for="terms" class="ml-2 block text-sm text-gray-900">
-                    {{ __('I agree to the') }}
-                    <a class="underline text-sm text-gray-600 hover:text-gray-900 rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500" href="{{ route('terms') }}" target="_blank">
-                        {{ __('Terms and Conditions') }}
-                    </a>
-                </label>
+            <div class="mt-4">
+                <div class="flex items-center">
+                    <input id="terms" type="checkbox" class="rounded border-gray-300 text-indigo-600 shadow-sm focus:ring-indigo-500" name="terms">
+                    <label for="terms" class="ml-2 block text-sm text-gray-900">
+                        {{ __('I agree to the') }}
+                        <a class="underline text-sm text-gray-600 hover:text-gray-900 rounded-md focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500" href="{{ route('terms') }}" target="_blank">
+                            {{ __('Terms and Conditions') }}
+                        </a>
+                    </label>
+                </div>
+                <x-input-error :messages="$errors->get('terms')" class="mt-2" />
             </div>
         <div class="flex items-center justify-end mt-4">
-            <x-primary-button class="ms-4">
+            <x-primary-button id="register-button" class="ms-4" disabled>
                 {{ __('Register') }}
             </x-primary-button>
         </div>
     </form>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const termsCheckbox = document.getElementById('terms');
+            const registerButton = document.getElementById('register-button');
+
+            if (!termsCheckbox || !registerButton) {
+                return;
+            }
+
+            const toggleRegisterButton = () => {
+                registerButton.disabled = !termsCheckbox.checked;
+            };
+
+            termsCheckbox.addEventListener('change', toggleRegisterButton);
+            toggleRegisterButton();
+        });
+    </script>
 </x-guest-layout>

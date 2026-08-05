@@ -17,6 +17,7 @@ return new class extends Migration
         $table->string('email')->unique();
         $table->timestamp('email_verified_at')->nullable();
         $table->string('password');
+        $table->char('term', 1)->default('N');
         $table->rememberToken();
         $table->timestamps();
     });
