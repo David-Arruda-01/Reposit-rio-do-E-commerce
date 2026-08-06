@@ -48,4 +48,47 @@ class SellerController extends Controller
 
         return redirect()->route('seller.index')->with('success', 'Produto/Serviço cadastrado com sucesso!');
     }
+
+    // Exibir formulário de edição com os dados do produto/serviço
+    public function edit(Product $product)
+    {
+        abort_if($product->user_id !== Auth::id(), 403);
+
+        return view('seller.edit', compact('product'));
+    }
+
+    // Atualizar produto/serviço
+    public function update(Request $request, Product $product)
+    {
+        abort_if($product->user_id !== Auth::id(), 403);
+
+        $validated = $request->validate([
+            'name' => 'required|string|max:255',
+            'description' => 'nullable|string',
+            'price' => 'required|numeric|min:0',
+            'type' => 'required|in:product,service',
+            'image' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:2048',
+            'is_featured' => 'nullable|boolean',
+        ]);
+
+        if ($request->hasFile('image')) {
+            $validated['image'] = $request->file('image')->store('products', 'public');
+        }
+
+        $validated['is_featured'] = $request->has('is_featured');
+
+        $product->update($validated);
+
+        return redirect()->route('seller.index')->with('success', 'Produto/Serviço atualizado com sucesso!');
+    }
+
+    // Excluir produto/serviço
+    public function destroy(Product $product)
+    {
+        abort_if($product->user_id !== Auth::id(), 403);
+
+        $product->delete();
+
+        return redirect()->route('seller.index')->with('success', 'Produto/Serviço excluído com sucesso!');
+    }
 }
