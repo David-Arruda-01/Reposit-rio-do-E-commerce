@@ -1,6 +1,6 @@
 <x-app-layout>
     <x-slot name="header">
-        <h2 class="font-semibold text-xl text-gray-800 dark:text-gray-500 leading-tight">
+        <h2 class="font-semibold text-xl text-gray-800 dark:text-gray-200 leading-tight">
             {{ __('Painel do Vendedor - Cadastrar Produto') }}
         </h2>
     </x-slot>
@@ -18,16 +18,16 @@
             </div>
             @endif
 
-            <div class="bg-white dark:bg-gray-500 shadow-sm sm:rounded-lg p-6">
+            <div class="bg-white dark:bg-gray-800 shadow-sm sm:rounded-lg p-6">
 
                 <!-- Cabeçalho -->
                 <div class="flex justify-between items-center mb-6 pb-4 border-b border-gray-200 dark:border-gray-700">
-                    <h3 class="text-lg font-bold text-gray-800 dark:text-gray-300">
+                    <h3 class="text-lg font-bold text-gray-800 dark:text-gray-200">
                         Novo Produto ou Serviço
                     </h3>
 
                     <a href="{{ route('seller.index') }}"
-                        class="px-4 py-2 bg-gray-600 text-white rounded-md text-xs font-bold uppercase hover:bg-gray-700 transition">
+                        class="px-4 py-2 bg-gray-600 text-white rounded-md text-xs font-bold uppercase hover:bg-gray-700 transition inline-flex items-center justify-center">
                         Voltar
                     </a>
                 </div>
@@ -129,11 +129,8 @@
 
                     <!-- Destaque -->
                     <div class="mt-6">
-
                         <div class="rounded-lg border border-yellow-300 bg-yellow-100 dark:bg-yellow-900/30 p-5">
-
-                            <label class="flex items-start gap-4">
-
+                            <label class="flex items-start gap-4 cursor-pointer">
                                 <input
                                     type="checkbox"
                                     id="is_featured"
@@ -143,35 +140,63 @@
                                     class="mt-1 rounded border-gray-300 text-yellow-500 shadow-sm focus:ring-yellow-500">
 
                                 <div>
-
                                     <h4 class="font-bold text-yellow-700 dark:text-yellow-300">
                                         ★ Produto em Destaque
                                     </h4>
-
                                     <p class="mt-1 text-sm text-yellow-700 dark:text-yellow-200">
-                                        Os anúncios destacados aparecem primeiro na Dashboard dos clientes,
-                                        aumentando significativamente sua visibilidade.
+                                        Os anúncios destacados aparecem primeiro na Dashboard dos clientes, aumentando significativamente sua visibilidade.
                                     </p>
-
                                 </div>
-
                             </label>
-
                         </div>
-
                     </div>
 
-                    <!-- Botões -->
+                    <!-- Bloco de Cupom de Desconto (Dourado/Amarelo como o Destaque) -->
+                    <div class="mt-6 rounded-lg border border-yellow-300 bg-yellow-100 dark:bg-yellow-900/30 p-5">
+                        <label class="flex items-start gap-4 cursor-pointer">
+                            <input
+                                type="checkbox"
+                                name="has_coupon"
+                                id="has_coupon"
+                                value="1"
+                                onchange="toggleCouponFields(this.checked)"
+                                class="mt-1 rounded border-gray-300 text-yellow-500 shadow-sm focus:ring-yellow-500">
+                            <div>
+                                <h4 class="font-bold text-yellow-700 dark:text-yellow-300">
+                                    🏷️ Aplicar Cupom de Desconto neste Anúncio
+                                </h4>
+                                <p class="mt-1 text-sm text-yellow-700 dark:text-yellow-200">
+                                    Ao marcar esta opção, o cupom e o valor do desconto serão exibidos na vitrine para os clientes.
+                                </p>
+                            </div>
+                        </label>
+
+                        <!-- Campos do Cupom (Nome e Valor) -->
+                        <div id="coupon_inputs" class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4 hidden pt-3 border-t border-yellow-300/40">
+                            <div>
+                                <label class="block text-xs font-semibold text-yellow-800 dark:text-yellow-200 mb-1">Nome/Código do Cupom</label>
+                                <input type="text" name="cupom_description" id="cupom_description" placeholder="Ex: DESCONTO10"
+                                    class="w-full rounded-md border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-white text-sm focus:border-yellow-500 focus:ring-yellow-500 uppercase">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-yellow-800 dark:text-yellow-200 mb-1">Valor do Desconto (R$)</label>
+                                <input type="number" step="0.01" name="value_discount" id="value_discount" placeholder="Ex: 15.00"
+                                    class="w-full rounded-md border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-white text-sm focus:border-yellow-500 focus:ring-yellow-500">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Linha e Botões Centralizados nos seus próprios eixos no canto direito -->
                     <div class="flex justify-end gap-3 mt-8 pt-6 border-t border-gray-200 dark:border-gray-700">
 
                         <a href="{{ route('seller.index') }}"
-                            class="px-6 py-3 bg-gray-600 text-white rounded-md font-semibold hover:bg-gray-700 transition">
+                            class="px-6 py-3 bg-gray-600 text-white rounded-md font-semibold hover:bg-gray-700 transition inline-flex items-center justify-center text-center">
                             Cancelar
                         </a>
 
                         <button
                             type="submit"
-                            class="px-6 py-3 bg-gray-600 text-white rounded-md font-semibold hover:bg-gray-700 transition">
+                            class="px-6 py-3 bg-indigo-600 text-white rounded-md font-semibold hover:bg-indigo-700 transition inline-flex items-center justify-center text-center">
                             Publicar Anúncio
                         </button>
 
@@ -184,3 +209,20 @@
         </div>
     </div>
 </x-app-layout>
+
+<!-- Script para mostrar/ocultar e limpar os campos de cupom -->
+<script>
+    function toggleCouponFields(isChecked) {
+        const couponInputs = document.getElementById('coupon_inputs');
+        const descInput = document.getElementById('cupom_description');
+        const valInput = document.getElementById('value_discount');
+
+        if (isChecked) {
+            couponInputs.classList.remove('hidden');
+        } else {
+            couponInputs.classList.add('hidden');
+            descInput.value = '';
+            valInput.value = '';
+        }
+    }
+</script>

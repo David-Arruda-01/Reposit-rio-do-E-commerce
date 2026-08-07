@@ -10,11 +10,31 @@
             <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
                 @forelse($products as $product)
                 <div class="bg-white rounded-lg shadow overflow-hidden relative flex flex-col justify-between">
-                    @if($product->is_featured)
-                    <span class="absolute top-2 right-2 bg-yellow-400 text-gray-900 text-xs font-bold px-2 py-1 rounded shadow">
-                        ★ Destaque
-                    </span>
-                    @endif
+
+                    <!-- Container das Tags no Canto Superior Direito -->
+                    <div class="absolute top-2 right-2 flex items-center gap-1.5 z-10">
+
+                        <!-- Tag do Cupom Formatada -->
+                        @if($product->has_active_coupon)
+                        <span class="bg-emerald-600 text-white text-xs font-bold px-2 py-1 rounded shadow-md flex items-center gap-1"
+                            title="Cupom: {{ $product->cupom_description }}">
+                            🏷️ {{ $product->cupom_description }}
+                            @if($product->value_discount > 0)
+                            <span class="bg-emerald-700 text-emerald-100 text-[10px] px-1.5 py-0.5 rounded font-normal ml-0.5">
+                                -R$ {{ number_format($product->value_discount, 2, ',', '.') }}
+                            </span>
+                            @endif
+                        </span>
+                        @endif
+
+                        <!-- Tag de Destaque -->
+                        @if($product->is_featured)
+                        <span class="bg-yellow-400 text-gray-900 text-xs font-bold px-2 py-1 rounded shadow-md flex items-center gap-1">
+                            ★ Destaque
+                        </span>
+                        @endif
+
+                    </div>
 
                     <div>
                         @if($product->image)
@@ -32,8 +52,24 @@
                     </div>
 
                     <div class="p-4 border-t flex justify-between items-center bg-gray-50">
-                        <span class="text-lg font-bold text-green-600">R$ {{ number_format($product->price, 2, ',', '.') }}</span>
-                        <button class="px-3 py-1 bg-indigo-600 text-white text-xs font-bold rounded hover:bg-indigo-700">
+                        <div>
+                            @if($product->has_active_coupon && $product->value_discount > 0)
+                            <!-- Preço anterior riscado -->
+                            <span class="text-xs text-gray-400 line-through block font-medium">
+                                R$ {{ number_format($product->price, 2, ',', '.') }}
+                            </span>
+                            <!-- Preço final com desconto -->
+                            <span class="text-lg font-bold text-emerald-600">
+                                R$ {{ number_format($product->final_price, 2, ',', '.') }}
+                            </span>
+                            @else
+                            <span class="text-lg font-bold text-gray-800">
+                                R$ {{ number_format($product->price, 2, ',', '.') }}
+                            </span>
+                            @endif
+                        </div>
+
+                        <button class="px-3 py-2 bg-indigo-600 text-white text-xs font-bold rounded hover:bg-indigo-700 transition">
                             + Carrinho
                         </button>
                     </div>
