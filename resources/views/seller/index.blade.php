@@ -1,6 +1,6 @@
 <x-app-layout>
     <x-slot name="header">
-        <h2 class="font-semibold text-xl text-gray-800 dark:text-gray-200 leading-tight">
+        <h2 class="font-semibold text-xl text-gray-800 leading-tight">
             {{ __('Painel do Vendedor - Meus Produtos') }}
         </h2>
     </x-slot>
@@ -90,29 +90,34 @@
                                     <!-- Indicador de Cupom -->
                                     @if ($item->status_coupon === 'Y')
                                     <div class="pt-1">
-                                        <span class="px-2 py-0.5 bg-indigo-100 text-indigo-800 dark:bg-indigo-900/60 dark:text-indigo-300 font-semibold rounded text-[11px] inline-flex items-center gap-1 border border-indigo-300/40">
-                                            🏷️ {{ $item->cupom_description ?? 'CUPOM' }} (-R$ {{ number_format($item->value_discount, 2, ',', '.') }})
+                                        <span class="px-2 py-1 bg-indigo-100 text-indigo-800 dark:bg-indigo-900/60 dark:text-indigo-300 font-semibold rounded text-[11px] inline-flex flex-col items-start border border-indigo-300/40 leading-tight">
+                                            <span>🏷️ {{ $item->cupom_description ?? 'CUPOM' }}</span>
+                                            <span class="text-[10px] text-indigo-600 dark:text-indigo-400 font-bold">
+                                                (-R$ {{ number_format($item->value_discount, 2, ',', '.') }})
+                                            </span>
                                         </span>
                                     </div>
                                     @endif
                                 </td>
 
                                 <!-- Coluna 5: Ações -->
-                                <td class="p-3 space-x-2">
-                                    <a href="{{ route('seller.edit', $item) }}"
-                                        class="inline-flex items-center px-3 py-2 bg-blue-600 text-white rounded-md text-xs font-semibold uppercase hover:bg-blue-700 transition">
-                                        Editar
-                                    </a>
+                                <td class="p-3 text-right">
+                                    <div class="flex items-center justify-end gap-2">
+                                        <a href="{{ route('seller.edit', $item) }}"
+                                            class="inline-flex items-center justify-center px-3 py-1.5 bg-blue-600 text-white rounded-md text-xs font-semibold uppercase hover:bg-blue-700 transition shrink-0">
+                                            Editar
+                                        </a>
 
-                                    <form action="{{ route('seller.destroy', $item) }}" method="POST" class="inline-block"
-                                        onsubmit="return confirm('Tem certeza que deseja excluir este produto/serviço?');">
-                                        @csrf
-                                        @method('DELETE')
-                                        <button type="submit"
-                                            class="inline-flex items-center px-3 py-2 bg-red-600 text-white rounded-md text-xs font-semibold uppercase hover:bg-red-700 transition">
-                                            Excluir
-                                        </button>
-                                    </form>
+                                        <form action="{{ route('seller.destroy', $item) }}" method="POST" class="inline-flex"
+                                            onsubmit="return confirm('Tem certeza que deseja excluir este produto/serviço?');">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit"
+                                                class="inline-flex items-center justify-center px-3 py-1.5 bg-red-600 text-white rounded-md text-xs font-semibold uppercase hover:bg-red-700 transition shrink-0">
+                                                Excluir
+                                            </button>
+                                        </form>
+                                    </div>
                                 </td>
                             </tr>
                             @empty

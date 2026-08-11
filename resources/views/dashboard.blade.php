@@ -69,9 +69,12 @@
                             @endif
                         </div>
 
-                        <button class="px-3 py-2 bg-indigo-600 text-white text-xs font-bold rounded hover:bg-indigo-700 transition">
-                            + Carrinho
-                        </button>
+                        <form action="{{ route('cart.add', $product) }}" method="POST">
+                            @csrf
+                            <button type="submit" class="px-3 py-2 bg-indigo-600 text-white text-xs font-bold rounded hover:bg-indigo-700 transition">
+                                + Carrinho
+                            </button>
+                        </form>
                     </div>
                 </div>
                 @empty

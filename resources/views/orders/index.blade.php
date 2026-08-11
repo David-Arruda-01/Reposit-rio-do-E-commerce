@@ -1,0 +1,115 @@
+<x-app-layout>
+    <x-slot name="header">
+        <h2 class="font-semibold text-xl text-gray-800 leading-tight">
+            {{ __('Meus Pedidos') }}
+        </h2>
+    </x-slot>
+
+    <div class="py-12">
+        <div class="max-w-7xl mx-auto sm:px-6 lg:px-8 space-y-6">
+
+            @if($orders->isEmpty())
+                <div class="bg-white dark:bg-gray-800 shadow-sm sm:rounded-lg p-8 text-center text-gray-500 dark:text-gray-400 min-h-[350px] flex flex-col items-center justify-center">
+                    <p class="text-base text-gray-600 dark:text-gray-300">
+                        Você ainda não fez nenhum pedido.
+                    </p>
+                    
+                    <div class="mt-6">
+                        <a href="{{ route('dashboard') }}" class="px-5 py-2.5 bg-indigo-600 text-white rounded-md text-xs font-bold uppercase hover:bg-indigo-700 transition duration-150 inline-block shadow">
+                            Ir para a loja
+                        </a>
+                    </div>
+                </div>
+            @else
+                @foreach($orders as $order)
+                    <div class="bg-white dark:bg-gray-800 shadow-sm sm:rounded-lg p-6 border border-gray-200 dark:border-gray-700">
+                        <!-- Cabeçalho do Pedido -->
+                        <div class="flex flex-wrap justify-between items-center border-b border-gray-200 dark:border-gray-700 pb-4 mb-4 gap-2">
+                            <div>
+                                <span class="text-xs text-gray-500 dark:text-gray-400">Pedido nº #{{ $order->id }}</span>
+                                <div class="text-xs text-gray-400">
+                                    Realizado em: {{ $order->created_at->format('d/m/Y \à\s H:i') }}
+                                </div>
+                            </div>
+                            <div class="text-right">
+                                <span class="text-xs text-gray-500 dark:text-gray-400">Total do Pedido:</span>
+                                <div class="text-lg font-bold text-green-600 dark:text-green-400">
+                                    R$ {{ number_format($order->total_amount, 2, ',', '.') }}
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Lista de Itens do Pedido -->
+                        <div class="space-y-6">
+                            @foreach($order->items as $item)
+                                <div class="flex flex-col lg:flex-row justify-between gap-6 border-b border-gray-100 dark:border-gray-700/50 pb-6 last:border-none last:pb-0">
+                                    
+                                    <!-- Foto e Nome do Produto -->
+                                    <div class="flex gap-4 w-full lg:w-1/3">
+                                        @if($item->product && $item->product->image)
+                                            <img src="{{ asset('storage/' . $item->product->image) }}" class="w-20 h-24 object-cover rounded shadow">
+                                        @else
+                                            <div class="w-20 h-24 bg-gray-200 dark:bg-gray-700 rounded flex items-center justify-center text-xs text-gray-400">Sem Foto</div>
+                                        @endif
+
+                                        <div>
+                                            <span class="text-[10px] uppercase font-bold px-2 py-0.5 rounded {{ optional($item->product)->type === 'service' ? 'bg-purple-100 text-purple-800' : 'bg-blue-100 text-blue-800' }}">
+                                                {{ optional($item->product)->type === 'service' ? 'Serviço' : 'Produto' }}
+                                            </span>
+                                            <h3 class="font-bold text-gray-800 dark:text-gray-100 mt-1">
+                                                {{ $item->product->name ?? 'Produto não disponível' }}
+                                            </h3>
+                                            <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                                                Qtd: {{ $item->quantity }} x R$ {{ number_format($item->unit_price, 2, ',', '.') }}
+                                            </p>
+                                        </div>
+                                    </div>
+
+                                    <!-- Status do Envio e Previsão -->
+                                    <div class="w-full lg:w-1/3 bg-gray-50 dark:bg-gray-700/40 p-3 rounded-lg border border-gray-200 dark:border-gray-600 space-y-1.5 text-xs">
+                                        <div class="font-semibold text-gray-700 dark:text-gray-300">🚚 Status do Envio:</div>
+                                        <div>
+                                            <span class="font-bold text-gray-800 dark:text-gray-200">Despachado em:</span>
+                                            <span class="text-gray-600 dark:text-gray-400">
+                                                {{ $item->shipped_at ? $item->shipped_at->format('d/m/Y \à\s H:i') : 'Aguardando despacho' }}
+                                            </span>
+                                        </div>
+                                        <div>
+                                            <span class="font-bold text-gray-800 dark:text-gray-200">Previsão de Chegada:</span>
+                                            <span class="text-indigo-600 dark:text-indigo-400 font-semibold">
+                                                {{ $item->estimated_delivery_at ? $item->estimated_delivery_at->format('d/m/Y') : 'Em definição' }}
+                                            </span>
+                                        </div>
+                                    </div>
+
+                                    <!-- Dados do Vendedor -->
+                                    <div class="w-full lg:w-1/3 bg-indigo-50/50 dark:bg-gray-700/60 p-3 rounded-lg border border-indigo-100 dark:border-gray-600 space-y-1 text-xs">
+                                        <div class="font-semibold text-indigo-900 dark:text-indigo-300">🏪 Dados do Vendedor:</div>
+                                        <div class="text-gray-800 dark:text-gray-200 font-medium">
+                                            👤 {{ $item->seller->name ?? 'Vendedor não informado' }}
+                                        </div>
+                                        <div class="text-gray-600 dark:text-gray-300">
+                                            📧 {{ $item->seller->email ?? 'N/A' }}
+                                        </div>
+                                        <div class="text-gray-600 dark:text-gray-300">
+                                            📞 {{ $item->seller->phone ?? $item->seller->telefone ?? 'N/A' }}
+                                        </div>
+                                        <div class="text-gray-600 dark:text-gray-300">
+                                            📍 {{ $item->seller->address ?? $item->seller->endereco ?? 'N/A' }}
+                                        </div>
+                                    </div>
+
+                                </div>
+                            @endforeach
+                        </div>
+                    </div>
+                @endforeach
+
+                <div class="mt-4">
+                    {{ $orders->links() }}
+                </div>
+            @endif
+
+        </div>
+    </div>
+</x-app-layout>

@@ -19,6 +19,11 @@
                     <x-nav-link :href="route('seller.index')" :active="request()->routeIs('seller.*')">
                         {{ __('Seller') }}
                     </x-nav-link>
+
+                    <!-- Link do Carrinho (Desktop) -->
+                    <x-nav-link :href="route('cart.index')" :active="request()->routeIs('cart.*')">
+                        {{ __('Cart') }}
+                    </x-nav-link>
                 </div>
             </div>
 
@@ -40,6 +45,15 @@
                     <x-slot name="content">
                         <x-dropdown-link :href="route('profile.edit')">
                             {{ __('Profile') }}
+                        </x-dropdown-link>
+                        <!-- Meus Pedidos (Comprador) -->
+                        <x-dropdown-link :href="route('orders.index')" :active="request()->routeIs('orders.*')">
+                            {{ __('Meus Pedidos') }}
+                        </x-dropdown-link>
+
+                        <!-- Minhas Entregas (Vendedor) -->
+                        <x-dropdown-link :href="route('deliveries.index')" :active="request()->routeIs('deliveries.*')">
+                            {{ __('Minhas Entregas') }}
                         </x-dropdown-link>
 
                         <!-- Authentication -->
@@ -74,8 +88,14 @@
             <x-responsive-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')">
                 {{ __('Dashboard') }}
             </x-responsive-nav-link>
+
             <x-responsive-nav-link :href="route('seller.index')" :active="request()->routeIs('seller.*')">
                 {{ __('Seller') }}
+            </x-responsive-nav-link>
+
+            <!-- Link do Carrinho (Mobile) -->
+            <x-responsive-nav-link :href="route('cart.index')" :active="request()->routeIs('cart.*')">
+                🛒 {{ __('Carrinho') }}
             </x-responsive-nav-link>
         </div>
 
