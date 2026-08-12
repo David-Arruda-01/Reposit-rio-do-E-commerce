@@ -25,15 +25,15 @@ class DeliveryController extends Controller
         }
 
         $validated = $request->validate([
-            'status' => 'required|in:processing,shipped,delivered,cancelled',
+            'status_delivery' => 'required|in:processing,shipped,delivered,cancelled',
             'estimated_delivery_at' => 'nullable|date',
         ]);
 
-        if ($validated['status'] === 'shipped' && !$orderItem->shipped_at) {
+        if ($validated['status_delivery'] === 'shipped' && !$orderItem->shipped_at) {
             $orderItem->shipped_at = now();
         }
 
-        $orderItem->status = $validated['status'];
+        $orderItem->status_delivery = $validated['status_delivery'];
         if (isset($validated['estimated_delivery_at'])) {
             $orderItem->estimated_delivery_at = $validated['estimated_delivery_at'];
         }

@@ -13,18 +13,23 @@ return new class extends Migration
     {
         Schema::create('order_items', function (Blueprint $table) {
             $table->id();
+            
+            // Relacionamentos principais
             $table->foreignId('order_id')->constrained()->onDelete('cascade');
             $table->foreignId('product_id')->constrained()->onDelete('cascade');
             $table->foreignId('seller_id')->constrained('users')->onDelete('cascade'); // Vendedor do item
+            
+            // Dados da compra
             $table->integer('quantity');
             $table->decimal('unit_price', 10, 2);
             
-            // Coluna renomeada para 'status_delivery' para bater com o CheckoutController
-            $table->enum('status', ['processing', 'shipped', 'delivered', 'cancelled'])
+            // Controle do Envio/Entrega
+            $table->enum('status_delivery', ['processing', 'shipped', 'delivered', 'cancelled'])
                   ->default('processing');
                   
             $table->timestamp('shipped_at')->nullable();
             $table->date('estimated_delivery_at')->nullable();
+            
             $table->timestamps();
         });
     }
