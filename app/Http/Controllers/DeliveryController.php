@@ -1,6 +1,7 @@
 <?php
 namespace App\Http\Controllers;
 
+use Carbon\Carbon;
 use App\Models\OrderItem;
 use Illuminate\Http\Request;
 
@@ -30,7 +31,7 @@ class DeliveryController extends Controller
         ]);
 
         if ($validated['status_delivery'] === 'shipped' && !$orderItem->shipped_at) {
-            $orderItem->shipped_at = now();
+            $orderItem->shipped_at = Carbon::now();
         }
 
         $orderItem->status_delivery = $validated['status_delivery'];
