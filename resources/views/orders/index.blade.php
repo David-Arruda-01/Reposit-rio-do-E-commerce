@@ -42,22 +42,25 @@
                         <!-- Lista de Itens do Pedido -->
                         <div class="space-y-6">
                             @foreach($order->items as $item)
+                                @php
+                                    $realItem = $item->itemable ?? $item->product;
+                                @endphp
                                 <div class="flex flex-col lg:flex-row justify-between gap-6 border-b border-gray-100 dark:border-gray-700/50 pb-6 last:border-none last:pb-0">
                                     
                                     <!-- Foto e Nome do Produto -->
                                     <div class="flex gap-4 w-full lg:w-1/3">
-                                        @if($item->product && $item->product->image)
-                                            <img src="{{ asset('storage/' . $item->product->image) }}" class="w-20 h-24 object-cover rounded shadow">
+                                        @if($realItem && $realItem->image)
+                                            <img src="{{ asset('storage/' . $realItem->image) }}" class="w-20 h-24 object-cover rounded shadow">
                                         @else
                                             <div class="w-20 h-24 bg-gray-200 dark:bg-gray-700 rounded flex items-center justify-center text-xs text-gray-400">Sem Foto</div>
                                         @endif
 
                                         <div>
-                                            <span class="text-[10px] uppercase font-bold px-2 py-0.5 rounded {{ optional($item->product)->type === 'service' ? 'bg-purple-100 text-purple-800' : 'bg-blue-100 text-blue-800' }}">
-                                                {{ optional($item->product)->type === 'service' ? 'Serviço' : 'Produto' }}
+                                            <span class="text-[10px] uppercase font-bold px-2 py-0.5 rounded {{ $realItem instanceof \App\Models\Service ? 'bg-purple-100 text-purple-800' : 'bg-blue-100 text-blue-800' }}">
+                                                {{ $realItem instanceof \App\Models\Service ? 'Serviço' : 'Produto' }}
                                             </span>
                                             <h3 class="font-bold text-gray-800 dark:text-gray-100 mt-1">
-                                                {{ $item->product->name ?? 'Produto não disponível' }}
+                                                {{ $realItem->name ?? 'Produto não disponível' }}
                                             </h3>
                                             <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">
                                                 Qtd: {{ $item->quantity }} x R$ {{ number_format($item->unit_price, 2, ',', '.') }}

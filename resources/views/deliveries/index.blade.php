@@ -21,24 +21,27 @@
             @else
                 <div class="space-y-6">
                     @foreach($deliveries as $delivery)
+                        @php
+                            $realItem = $delivery->itemable ?? $delivery->product;
+                        @endphp
                         <div class="bg-white dark:bg-gray-800 shadow-sm sm:rounded-lg p-6 border border-gray-200 dark:border-gray-700">
                             
                             <div class="flex flex-col lg:flex-row justify-between gap-6">
                                 
                                 <!-- Produto/Serviço Vendido -->
                                 <div class="flex gap-4 w-full lg:w-1/3">
-                                    @if($delivery->product && $delivery->product->image)
-                                        <img src="{{ asset('storage/' . $delivery->product->image) }}" class="w-20 h-24 object-cover rounded shadow">
+                                    @if($realItem && $realItem->image)
+                                        <img src="{{ asset('storage/' . $realItem->image) }}" class="w-20 h-24 object-cover rounded shadow">
                                     @else
                                         <div class="w-20 h-24 bg-gray-200 dark:bg-gray-700 rounded flex items-center justify-center text-xs text-gray-400">Sem Foto</div>
                                     @endif
 
                                     <div>
-                                        <span class="text-[10px] uppercase font-bold px-2 py-0.5 rounded {{ optional($delivery->product)->type === 'service' ? 'bg-purple-100 text-purple-800' : 'bg-blue-100 text-blue-800' }}">
-                                            {{ optional($delivery->product)->type === 'service' ? 'Serviço Solicitado' : 'Produto Vendido' }}
+                                        <span class="text-[10px] uppercase font-bold px-2 py-0.5 rounded {{ $realItem instanceof \App\Models\Service ? 'bg-purple-100 text-purple-800' : 'bg-blue-100 text-blue-800' }}">
+                                            {{ $realItem instanceof \App\Models\Service ? 'Serviço Solicitado' : 'Produto Vendido' }}
                                         </span>
                                         <h3 class="font-bold text-gray-800 dark:text-gray-100 mt-1">
-                                            {{ $delivery->product->name ?? 'Item Desconhecido' }}
+                                            {{ $realItem->name ?? 'Item Desconhecido' }}
                                         </h3>
                                         <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">
                                             Qtd: {{ $delivery->quantity }} | Valor Un: R$ {{ number_format($delivery->unit_price, 2, ',', '.') }}
@@ -74,11 +77,11 @@
 
                                         <div>
                                             <label class="block font-semibold text-gray-700 dark:text-gray-300 mb-1">Status do Despacho:</label>
-                                            <select name="status" class="w-full border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-300 rounded text-xs p-1.5">
-                                                <option value="processing" {{ $delivery->status === 'processing' ? 'selected' : '' }}>Em Preparação / Processando</option>
-                                                <option value="shipped" {{ $delivery->status === 'shipped' ? 'selected' : '' }}>Despachado / Em Trânsito</option>
-                                                <option value="delivered" {{ $delivery->status === 'delivered' ? 'selected' : '' }}>Entregue</option>
-                                                <option value="cancelled" {{ $delivery->status === 'cancelled' ? 'selected' : '' }}>Cancelado</option>
+                                            <select name="status_delivery" class="w-full border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-300 rounded text-xs p-1.5">
+                                                <option value="processing" {{ $delivery->status_delivery === 'processing' ? 'selected' : '' }}>Em Preparação / Processando</option>
+                                                <option value="shipped" {{ $delivery->status_delivery === 'shipped' ? 'selected' : '' }}>Despachado / Em Trânsito</option>
+                                                <option value="delivered" {{ $delivery->status_delivery === 'delivered' ? 'selected' : '' }}>Entregue</option>
+                                                <option value="cancelled" {{ $delivery->status_delivery === 'cancelled' ? 'selected' : '' }}>Cancelado</option>
                                             </select>
                                         </div>
 

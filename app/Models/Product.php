@@ -11,15 +11,15 @@ class Product extends Model
 
     protected $fillable = [
         'user_id',
+        'seller_id',
         'name',
-        'type',
         'price',
         'image',
         'description',
         'is_featured',
-        'cupom_description', // Nome do Cupom
-        'value_discount',    // Valor do Desconto
-        'status_coupon',     // 'Y' ou 'N'
+        'cupom_description',
+        'value_discount',
+        'status_coupon',
     ];
 
     protected $casts = [
@@ -28,10 +28,19 @@ class Product extends Model
         'value_discount' => 'decimal:2',
     ];
 
-    // Relacionamento: O produto pertence a um vendedor (User)
     public function seller()
     {
+        return $this->belongsTo(Seller::class);
+    }
+
+    public function user()
+    {
         return $this->belongsTo(User::class, 'user_id');
+    }
+
+    public function getTypeAttribute(): string
+    {
+        return 'product';
     }
 
     // Acessor para verificar de forma limpa se o cupom está ativo

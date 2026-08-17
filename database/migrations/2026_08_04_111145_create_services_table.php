@@ -6,22 +6,24 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /**
-     * Run the migrations.
-     */
     public function up(): void
     {
         Schema::create('services', function (Blueprint $table) {
             $table->id();
+            $table->foreignId('user_id')->constrained()->onDelete('cascade');
+            $table->foreignId('seller_id')->nullable()->constrained('sellers')->onDelete('cascade');
             $table->string('name');
-            $table->text('descricao')->nullable();
+            $table->text('description')->nullable();
+            $table->decimal('price', 10, 2);
+            $table->string('image')->nullable();
+            $table->boolean('is_featured')->default(false);
+            $table->string('cupom_description')->nullable();
+            $table->decimal('value_discount', 10, 2)->nullable();
+            $table->enum('status_coupon', ['Y', 'N'])->default('N');
             $table->timestamps();
         });
     }
 
-    /**
-     * Reverse the migrations.
-     */
     public function down(): void
     {
         Schema::dropIfExists('services');

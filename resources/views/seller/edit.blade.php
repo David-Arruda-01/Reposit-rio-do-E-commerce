@@ -32,7 +32,7 @@
                     </a>
                 </div>
 
-                <form action="{{ route('seller.update', $product) }}" method="POST" enctype="multipart/form-data">
+                <form action="{{ route($product instanceof \App\Models\Service ? 'seller.service.update' : 'seller.product.update', $product) }}" method="POST" enctype="multipart/form-data">
                     @csrf
                     @method('PUT')
 
@@ -51,26 +51,6 @@
                                 :value="old('name', $product->name)"
                                 required
                                 placeholder="Ex: Notebook Dell, Manutenção de Computadores..." />
-                        </div>
-
-                        <!-- Tipo -->
-                        <div>
-                            <x-input-label for="type" value="Tipo de Anúncio" class="font-bold mb-2" />
-
-                            <select
-                                id="type"
-                                name="type"
-                                class="block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white">
-
-                                <option value="product" {{ old('type', $product->type) == 'product' ? 'selected' : '' }}>
-                                    Produto
-                                </option>
-
-                                <option value="service" {{ old('type', $product->type) == 'service' ? 'selected' : '' }}>
-                                    Serviço
-                                </option>
-
-                            </select>
                         </div>
 
                         <!-- Preço -->

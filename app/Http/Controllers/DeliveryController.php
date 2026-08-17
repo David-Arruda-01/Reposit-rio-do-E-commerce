@@ -10,7 +10,7 @@ class DeliveryController extends Controller
     public function index()
     {
         // Busca os itens de pedidos onde o usuário atual é o VENDEDOR
-        $deliveries = OrderItem::with(['order.user', 'product'])
+        $deliveries = OrderItem::with(['order.user', 'product', 'itemable'])
             ->where('seller_id', auth()->id())
             ->latest()
             ->paginate(10);
@@ -26,18 +26,23 @@ class DeliveryController extends Controller
         }
 
         $validated = $request->validate([
-            'status_delivery' => 'required|in:processing,shipped,delivered,cancelled',
+            'status_delivery' => ['sometimes', 'required_without:status', 'nullable', 'in:processing,shipped,delivered,cancelled'],
+            'status' => ['sometimes', 'required_without:status_delivery', 'nullable', 'in:processing,shipped,delivered,cancelled'],
             'estimated_delivery_at' => 'nullable|date',
         ]);
 
-        if ($validated['status_delivery'] === 'shipped' && !$orderItem->shipped_at) {
+        $statusDelivery = $validated['status_delivery'] ?? $validated['status'] ?? $orderItem->status_delivery;
+
+        if ($statusDelivery === 'shipped' && !$orderItem->shipped_at) {
             $orderItem->shipped_at = Carbon::now();
         }
 
-        $orderItem->status_delivery = $validated['status_delivery'];
-        if (isset($validated['estimated_delivery_at'])) {
-            $orderItem->estimated_delivery_at = $validated['estimated_delivery_at'];
+        $orderItem->status_delivery = $statusDelivery;
+
+        if ($request->has('estimated_delivery_at')) {
+            $orderItem->estimated_delivery_at = $validated['estimated_delivery_at'] ?? null;
         }
+
         $orderItem->save();
 
         return back()->with('success', 'Status da entrega atualizado com sucesso!');

@@ -13,7 +13,12 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/seller', [SellerController::class, 'index'])->name('seller.index');
     Route::get('/seller/create', [SellerController::class, 'create'])->name('seller.create');
     Route::post('/seller/store', [SellerController::class, 'store'])->name('seller.store');
-    Route::get('/seller/{product}/edit', [SellerController::class, 'edit'])->name('seller.edit');
-    Route::put('/seller/{product}', [SellerController::class, 'update'])->name('seller.update');
-    Route::delete('/seller/{product}', [SellerController::class, 'destroy'])->name('seller.destroy');
+
+    Route::get('/seller/product/{product}/edit', [SellerController::class, 'editProduct'])->name('seller.product.edit');
+    Route::put('/seller/product/{product}', [SellerController::class, 'updateProduct'])->name('seller.product.update');
+    Route::delete('/seller/product/{product}', [SellerController::class, 'destroyProduct'])->name('seller.product.destroy');
+
+    Route::get('/seller/service/{service}/edit', [SellerController::class, 'editService'])->name('seller.service.edit');
+    Route::put('/seller/service/{service}', [SellerController::class, 'updateService'])->name('seller.service.update');
+    Route::delete('/seller/service/{service}', [SellerController::class, 'destroyService'])->name('seller.service.destroy');
 });

@@ -7,7 +7,7 @@ use App\Http\Controllers\CheckoutController;
 Route::middleware(['auth'])->group(function () {
     // Carrinho
     Route::get('/carrinho', [CartController::class, 'index'])->name('cart.index');
-    Route::post('/carrinho/adicionar/{product}', [CartController::class, 'store'])->name('cart.add');
+    Route::post('/carrinho/adicionar', [CartController::class, 'store'])->name('cart.add');
     Route::patch('/carrinho/atualizar/{cartItem}', [CartController::class, 'update'])->name('cart.update');
     Route::delete('/carrinho/remover/{cartItem}', [CartController::class, 'destroy'])->name('cart.remove');
 

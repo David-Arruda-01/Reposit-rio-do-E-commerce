@@ -44,7 +44,9 @@
                         @endif
 
                         <div class="p-4">
-                            <span class="text-xs uppercase font-bold text-indigo-500">{{ $product->type }}</span>
+                            <span class="text-xs uppercase font-bold {{ $product instanceof \App\Models\Service ? 'text-purple-500' : 'text-indigo-500' }}">
+                                {{ $product instanceof \App\Models\Service ? 'Serviço' : 'Produto' }}
+                            </span>
                             <h3 class="font-bold text-lg text-gray-900 truncate">{{ $product->name }}</h3>
                             <p class="text-xs text-gray-500 mb-2">Anunciado por: {{ $product->seller->name ?? 'Vendedor' }}</p>
                             <p class="text-gray-600 text-sm line-clamp-2">{{ $product->description }}</p>
@@ -69,8 +71,10 @@
                             @endif
                         </div>
 
-                        <form action="{{ route('cart.add', $product) }}" method="POST">
+                        <form action="{{ route('cart.add') }}" method="POST">
                             @csrf
+                            <input type="hidden" name="type" value="{{ $product instanceof \App\Models\Service ? 'service' : 'product' }}">
+                            <input type="hidden" name="item_id" value="{{ $product->id }}">
                             <button type="submit" class="px-3 py-2 bg-indigo-600 text-white text-xs font-bold rounded hover:bg-indigo-700 transition">
                                 + Carrinho
                             </button>

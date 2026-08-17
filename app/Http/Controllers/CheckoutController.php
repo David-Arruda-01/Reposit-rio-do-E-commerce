@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Models\CartItem;
 use App\Models\Order;
 use App\Models\OrderItem;
+use App\Models\Product;
+use App\Models\Service;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -17,7 +19,7 @@ class CheckoutController extends Controller
             'payment_method' => 'required|in:pix,credit_card,debit_card',
         ]);
 
-        $cartItems = CartItem::with('product')
+        $cartItems = CartItem::with(['product', 'itemable'])
             ->where('user_id', Auth::id())
             ->get();
 
@@ -26,7 +28,11 @@ class CheckoutController extends Controller
         }
 
         $total = $cartItems->sum(function ($item) {
-            return ($item->product->has_active_coupon ? $item->product->final_price : $item->product->price) * $item->quantity;
+            $realItem = $item->itemable ?? $item->product;
+            if (!$realItem) {
+                return 0;
+            }
+            return ($realItem->has_active_coupon ? $realItem->final_price : $realItem->price) * $item->quantity;
         });
 
         // Usamos Transaction para garantir integridade dos dados
@@ -43,17 +49,26 @@ class CheckoutController extends Controller
             // 2. Registra os itens com o seller_id do vendedor
             foreach ($cartItems as $item) {
                 
-                $unitPrice = $item->product->has_active_coupon 
-                    ? $item->product->final_price 
-                    : $item->product->price;
+                // Busca o item real (pode ser produto legado ou novo formato com itemable)
+                $realItem = $item->itemable ?? $item->product;
+                
+                if (!$realItem) {
+                    continue;
+                }
+                
+                $unitPrice = $realItem->has_active_coupon 
+                    ? $realItem->final_price 
+                    : $realItem->price;
 
                 OrderItem::create([
                     'order_id'        => $order->id,
-                    'product_id'      => $item->product_id,
-                    'seller_id'       => $item->product->user_id, // <-- Vincula o Vendedor (Ajuste para seller_id se for este o nome na table products)
+                    'product_id'      => $realItem instanceof Service ? null : $realItem->id,
+                    'seller_id'       => $realItem->seller_id,
                     'quantity'        => $item->quantity,
                     'unit_price'      => $unitPrice,
-                    'status_delivery' => 'processing',          // Status inicial da entrega
+                    'status_delivery' => 'processing',
+                    'itemable_type'   => $realItem instanceof Service ? Service::class : Product::class,
+                    'itemable_id'     => $realItem->id,
                 ]);
             }
 
@@ -72,19 +87,21 @@ class CheckoutController extends Controller
     }
 
     $validated = $request->validate([
-        'status' => 'required|in:processing,shipped,delivered,cancelled',
+        'status_delivery' => ['sometimes', 'required_without:status', 'nullable', 'in:processing,shipped,delivered,cancelled'],
+        'status' => ['sometimes', 'required_without:status_delivery', 'nullable', 'in:processing,shipped,delivered,cancelled'],
         'estimated_delivery_at' => 'nullable|date',
     ]);
 
-    if ($validated['status'] === 'shipped' && !$orderItem->shipped_at) {
+    $statusDelivery = $validated['status_delivery'] ?? $validated['status'] ?? $orderItem->status_delivery;
+
+    if ($statusDelivery === 'shipped' && !$orderItem->shipped_at) {
         $orderItem->shipped_at = now();
     }
 
-    // 🔧 CORREÇÃO AQUI: troque $orderItem->status por $orderItem->status_delivery
-    $orderItem->status_delivery = $validated['status'];
+    $orderItem->status_delivery = $statusDelivery;
 
-    if (isset($validated['estimated_delivery_at'])) {
-        $orderItem->estimated_delivery_at = $validated['estimated_delivery_at'];
+    if ($request->has('estimated_delivery_at')) {
+        $orderItem->estimated_delivery_at = $validated['estimated_delivery_at'] ?? null;
     }
 
     $orderItem->save();

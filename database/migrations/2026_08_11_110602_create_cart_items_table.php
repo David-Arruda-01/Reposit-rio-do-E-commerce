@@ -14,9 +14,14 @@ return new class extends Migration
         Schema::create('cart_items', function (Blueprint $table) {
             $table->id();
             $table->foreignId('user_id')->constrained()->onDelete('cascade'); // Comprador
-            $table->foreignId('product_id')->constrained()->onDelete('cascade');
+            $table->foreignId('product_id')->nullable()->constrained()->onDelete('cascade');
+            $table->string('itemable_type')->nullable(); // Para relacionamento polimórfico
+            $table->unsignedBigInteger('itemable_id')->nullable(); // Para relacionamento polimórfico
             $table->integer('quantity')->default(1);
             $table->timestamps();
+            
+            // Índice para o relacionamento polimórfico
+            $table->index(['itemable_type', 'itemable_id']);
         });
     }
 

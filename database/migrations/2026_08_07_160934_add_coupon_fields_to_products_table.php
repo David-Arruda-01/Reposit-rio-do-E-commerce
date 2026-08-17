@@ -12,9 +12,16 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('products', function (Blueprint $table) {
-            $table->string('cupom_description')->nullable();
-            $table->decimal('value_discount', 10, 2)->nullable();
-            $table->char('status_coupon', 1)->default('N'); // 'Y' para ativo/ativado, 'N' para inativo
+            // Verifica se as colunas já existem antes de adicionar
+            if (!Schema::hasColumn('products', 'cupom_description')) {
+                $table->string('cupom_description')->nullable();
+            }
+            if (!Schema::hasColumn('products', 'value_discount')) {
+                $table->decimal('value_discount', 10, 2)->nullable();
+            }
+            if (!Schema::hasColumn('products', 'status_coupon')) {
+                $table->char('status_coupon', 1)->default('N'); // 'Y' para ativo/ativado, 'N' para inativo
+            }
         });
     }
 

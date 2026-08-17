@@ -26,8 +26,8 @@
             </div>
 
             @php
-                $productsOnly = $myProducts->filter(fn($item) => $item->type === 'product' || empty($item->type));
-                $servicesOnly = $myProducts->where('type', 'service');
+                $productsOnly = $myProducts ?? collect();
+                $servicesOnly = $myServices ?? collect();
             @endphp
 
             <!-- ================= SEÇÃO DE PRODUTOS ================= -->
@@ -108,10 +108,10 @@
                                         <!-- Ações -->
                                         <td class="p-3 text-right">
                                             <div class="flex items-center justify-end gap-2">
-                                                <a href="{{ route('seller.edit', $item) }}" class="inline-flex items-center justify-center px-3 py-1.5 bg-blue-600 text-white rounded-md text-xs font-semibold uppercase hover:bg-blue-700 transition shrink-0">
+                                                <a href="{{ route($item instanceof \App\Models\Service ? 'seller.service.edit' : 'seller.product.edit', $item) }}" class="inline-flex items-center justify-center px-3 py-1.5 bg-blue-600 text-white rounded-md text-xs font-semibold uppercase hover:bg-blue-700 transition shrink-0">
                                                     Editar
                                                 </a>
-                                                <form action="{{ route('seller.destroy', $item) }}" method="POST" class="inline-flex" onsubmit="return confirm('Tem certeza que deseja excluir este produto?');">
+                                                <form action="{{ route($item instanceof \App\Models\Service ? 'seller.service.destroy' : 'seller.product.destroy', $item) }}" method="POST" class="inline-flex" onsubmit="return confirm('Tem certeza que deseja excluir este produto?');">
                                                     @csrf
                                                     @method('DELETE')
                                                     <button type="submit" class="inline-flex items-center justify-center px-3 py-1.5 bg-red-600 text-white rounded-md text-xs font-semibold uppercase hover:bg-red-700 transition shrink-0">
@@ -207,10 +207,10 @@
                                         <!-- Ações -->
                                         <td class="p-3 text-right">
                                             <div class="flex items-center justify-end gap-2">
-                                                <a href="{{ route('seller.edit', $item) }}" class="inline-flex items-center justify-center px-3 py-1.5 bg-blue-600 text-white rounded-md text-xs font-semibold uppercase hover:bg-blue-700 transition shrink-0">
+                                                <a href="{{ route($item instanceof \App\Models\Service ? 'seller.service.edit' : 'seller.product.edit', $item) }}" class="inline-flex items-center justify-center px-3 py-1.5 bg-blue-600 text-white rounded-md text-xs font-semibold uppercase hover:bg-blue-700 transition shrink-0">
                                                     Editar
                                                 </a>
-                                                <form action="{{ route('seller.destroy', $item) }}" method="POST" class="inline-flex" onsubmit="return confirm('Tem certeza que deseja excluir este serviço?');">
+                                                <form action="{{ route($item instanceof \App\Models\Service ? 'seller.service.destroy' : 'seller.product.destroy', $item) }}" method="POST" class="inline-flex" onsubmit="return confirm('Tem certeza que deseja excluir este serviço?');">
                                                     @csrf
                                                     @method('DELETE')
                                                     <button type="submit" class="inline-flex items-center justify-center px-3 py-1.5 bg-red-600 text-white rounded-md text-xs font-semibold uppercase hover:bg-red-700 transition shrink-0">

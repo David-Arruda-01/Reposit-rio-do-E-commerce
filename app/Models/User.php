@@ -55,9 +55,18 @@ class User extends Authenticatable
         ];
     }
 
-    // Adicione dentro da classe User:
+    public function sellerProfile()
+    {
+        return $this->hasOne(Seller::class);
+    }
+
     public function products()
     {
         return $this->hasMany(Product::class, 'user_id');
+    }
+
+    public function services()
+    {
+        return $this->hasMany(Service::class, 'user_id');
     }
 }

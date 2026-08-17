@@ -18,7 +18,9 @@ class OrderItem extends Model
         "estimated_delivery_at",
         "created_at",
         "updated_at",
-        "status"
+        "status",
+        "itemable_type",
+        "itemable_id"
     ];
 
     // Converte os campos para objetos de Data (Carbon)
@@ -35,6 +37,12 @@ class OrderItem extends Model
     public function product()
     {
         return $this->belongsTo(Product::class);
+    }
+
+    // Relacionamento polimórfico para suportar produtos e serviços
+    public function itemable()
+    {
+        return $this->morphTo();
     }
 
     // Relacionamento para saber quem é o VENDEDOR do item

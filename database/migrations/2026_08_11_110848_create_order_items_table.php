@@ -16,12 +16,16 @@ return new class extends Migration
             
             // Relacionamentos principais
             $table->foreignId('order_id')->constrained()->onDelete('cascade');
-            $table->foreignId('product_id')->constrained()->onDelete('cascade');
+            $table->foreignId('product_id')->nullable()->constrained()->onDelete('cascade');
             $table->foreignId('seller_id')->constrained('users')->onDelete('cascade'); // Vendedor do item
             
             // Dados da compra
             $table->integer('quantity');
             $table->decimal('unit_price', 10, 2);
+            
+            // Relacionamento polimórfico para produtos e serviços
+            $table->string('itemable_type')->nullable();
+            $table->unsignedBigInteger('itemable_id')->nullable();
             
             // Controle do Envio/Entrega
             $table->enum('status_delivery', ['processing', 'shipped', 'delivered', 'cancelled'])
@@ -31,6 +35,9 @@ return new class extends Migration
             $table->date('estimated_delivery_at')->nullable();
             
             $table->timestamps();
+            
+            // Índice para o relacionamento polimórfico
+            $table->index(['itemable_type', 'itemable_id']);
         });
     }
 
