@@ -2,28 +2,20 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Product;
-use App\Models\Service;
+use App\Services\DashboardService;
+use Illuminate\Http\Request;
 
 class DashboardController extends Controller
 {
-    public function index()
-    {
-        $products = Product::with('seller')
-            ->get()
-            ->merge(Service::with('seller')->get())
-            ->sortByDesc(function ($item) {
-                return [$item->is_featured ? 1 : 0, $item->status_coupon === 'Y' ? 1 : 0, $item->created_at];
-            })
-            ->values();
-
-        $products = new \Illuminate\Pagination\LengthAwarePaginator(
-            $products->forPage(1, 12),
-            $products->count(),
-            12,
-            1,
-            ['path' => request()->url(), 'query' => request()->query()]
-        );
+    /**
+     * Exibe a vitrine de produtos e serviços.
+     */
+    public function index(
+        Request $request,
+        DashboardService $dashboardService
+    ) {
+        $products = $dashboardService
+            ->paginateProductsAndServices($request);
 
         return view('dashboard', compact('products'));
     }

@@ -1,6 +1,7 @@
 <?php
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\DeliveryController;
+use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth'])->group(function () {
     // Tela 1: Meus Pedidos (Comprador)

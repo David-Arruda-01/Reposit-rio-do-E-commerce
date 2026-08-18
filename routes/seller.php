@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\SellerController;
 use App\Http\Controllers\DashboardController;
+use Illuminate\Support\Facades\Route;
 
 // Rotas da Área do Vendedor e Dashboard
 
