@@ -1,7 +1,7 @@
 <x-app-layout>
     <x-slot name="header">
         <h2 class="font-semibold text-xl text-gray-800 dark:text-gray-200 leading-tight">
-            {{ __('Painel do Vendedor - Cadastrar Produto') }}
+            {{ __('Painel do Vendedor - Cadastrar Produto ou Serviço') }}
         </h2>
     </x-slot>
 
@@ -59,7 +59,12 @@
                             <select
                                 id="type"
                                 name="type"
+                                required
                                 class="block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white">
+
+                                <option value="" {{ old('type') === null ? 'selected' : '' }} disabled>
+                                    Selecione o tipo
+                                </option>
 
                                 <option value="product" {{ old('type') == 'product' ? 'selected' : '' }}>
                                     Produto
