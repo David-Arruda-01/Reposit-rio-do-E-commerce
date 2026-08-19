@@ -1,19 +1,38 @@
 <?php
+
 namespace App\Http\Controllers;
 
-use App\Models\Order;
-use Illuminate\Http\Request;
+use App\Services\OrderService;
 
 class OrderController extends Controller
 {
+    protected OrderService $orderService;
+
+    /*
+    |--------------------------------------------------------------------------
+    | Construtor
+    |--------------------------------------------------------------------------
+    */
+
+    public function __construct(OrderService $orderService)
+    {
+        $this->orderService = $orderService;
+    }
+
+
+    /*
+    |--------------------------------------------------------------------------
+    | Lista os pedidos do usuário
+    |--------------------------------------------------------------------------
+    */
+
     public function index()
     {
-        // Busca os pedidos efetuados pelo usuário logado com itens e vendedores
-        $orders = Order::with(['items.product', 'items.itemable', 'items.seller'])
-            ->where('user_id', auth()->id())
-            ->latest()
-            ->paginate(10);
+        $orders = $this->orderService->getUserOrders();
 
-        return view('orders.index', compact('orders'));
+        return view(
+            'orders.index',
+            compact('orders')
+        );
     }
 }

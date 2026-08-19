@@ -63,11 +63,12 @@ class CheckoutController extends Controller
                 OrderItem::create([
                     'order_id'        => $order->id,
                     'product_id'      => $realItem instanceof Service ? null : $realItem->id,
+                    'service_id'      => $realItem instanceof Service ? $realItem->id : null,
                     'seller_id'       => $realItem->seller_id,
                     'quantity'        => $item->quantity,
                     'unit_price'      => $unitPrice,
                     'status_delivery' => 'processing',
-                    'itemable_type'   => $realItem instanceof Service ? Service::class : Product::class,
+                    'itemable_type' => $realItem instanceof Service ? 'Service' : 'Product',
                     'itemable_id'     => $realItem->id,
                 ]);
             }
@@ -94,7 +95,9 @@ class CheckoutController extends Controller
 
     $statusDelivery = $validated['status_delivery'] ?? $validated['status'] ?? $orderItem->status_delivery;
 
-    if ($statusDelivery === 'shipped' && !$orderItem->shipped_at) {
+    if (
+    ($statusDelivery === 'shipped' || $request->filled('estimated_delivery_at'))
+    && !$orderItem->shipped_at) {
         $orderItem->shipped_at = now();
     }
 

@@ -10,6 +10,7 @@ class OrderItem extends Model
         "id",
         "order_id",
         "product_id",
+        "service_id",
         "seller_id",
         "quantity",
         "unit_price",
@@ -37,6 +38,11 @@ class OrderItem extends Model
     public function product()
     {
         return $this->belongsTo(Product::class);
+    }
+
+    public function service()
+    {
+        return $this->belongsTo(Service::class);
     }
 
     // Relacionamento polimórfico para suportar produtos e serviços

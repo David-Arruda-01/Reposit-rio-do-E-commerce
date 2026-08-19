@@ -61,6 +61,8 @@ class DeliveryStatusUpdateTest extends TestCase
         $updateResponse->assertRedirect();
 
         $this->assertSame('shipped', $orderItem->fresh()->status_delivery);
-        $this->assertSame('2026-08-20', $orderItem->fresh()->estimated_delivery_at->format('Y-m-d'));
+        $this->assertSame('2026-08-20', $orderItem->fresh()->getRawOriginal('estimated_delivery_at'));
+        $this->assertNotNull($order->fresh()->shipped_at);
+        $this->assertSame('2026-08-20', $order->fresh()->getRawOriginal('estimated_delivery_at'));
     }
 }

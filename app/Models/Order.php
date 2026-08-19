@@ -11,7 +11,14 @@ class Order extends Model
         'total_amount',
         'total_amount', 
         'payment_method', 
-        'status'
+        'status',
+        'shipped_at',
+        'estimated_delivery_at'
+    ];
+
+    protected $casts = [
+        'shipped_at' => 'datetime',
+        'estimated_delivery_at' => 'date',
     ];
 
     // Relacionamento com o Comprador
