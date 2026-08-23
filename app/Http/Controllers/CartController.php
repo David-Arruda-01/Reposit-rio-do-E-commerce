@@ -12,7 +12,7 @@ class CartController extends Controller
 {
     public function index()
     {
-        $cartItems = CartItem::with(['product.seller', 'itemable.seller'])
+        $cartItems = CartItem::with(['product.seller.user', 'itemable.seller.user'])
             ->where('user_id', Auth::id())
             ->get();
 

@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use App\Models\CartItem;
 use App\Models\Order;
 use App\Models\OrderItem;
-use App\Models\Product;
 use App\Models\Service;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -37,7 +36,7 @@ class CheckoutController extends Controller
 
         // Usamos Transaction para garantir integridade dos dados
         DB::transaction(function () use ($request, $cartItems, $total) {
-            
+
             // 1. Cria o pedido
             $order = Order::create([
                 'user_id'        => Auth::id(),
@@ -48,16 +47,16 @@ class CheckoutController extends Controller
 
             // 2. Registra os itens com o seller_id do vendedor
             foreach ($cartItems as $item) {
-                
+
                 // Busca o item real (pode ser produto legado ou novo formato com itemable)
                 $realItem = $item->itemable ?? $item->product;
-                
+
                 if (!$realItem) {
                     continue;
                 }
-                
-                $unitPrice = $realItem->has_active_coupon 
-                    ? $realItem->final_price 
+
+                $unitPrice = $realItem->has_active_coupon
+                    ? $realItem->final_price
                     : $realItem->price;
 
                 OrderItem::create([
@@ -82,33 +81,34 @@ class CheckoutController extends Controller
     }
 
     public function updateStatus(Request $request, OrderItem $orderItem)
-{
-    if ($orderItem->seller_id !== auth()->id()) {
-        abort(403);
+    {
+        if ($orderItem->seller_id !== Auth::id()) {
+            abort(403);
+        }
+
+        $validated = $request->validate([
+            'status_delivery' => ['sometimes', 'required_without:status', 'nullable', 'in:processing,shipped,delivered,cancelled'],
+            'status' => ['sometimes', 'required_without:status_delivery', 'nullable', 'in:processing,shipped,delivered,cancelled'],
+            'estimated_delivery_at' => 'nullable|date',
+        ]);
+
+        $statusDelivery = $validated['status_delivery'] ?? $validated['status'] ?? $orderItem->status_delivery;
+
+        if (
+            ($statusDelivery === 'shipped' || $request->filled('estimated_delivery_at'))
+            && !$orderItem->shipped_at
+        ) {
+            $orderItem->shipped_at = now();
+        }
+
+        $orderItem->status_delivery = $statusDelivery;
+
+        if ($request->has('estimated_delivery_at')) {
+            $orderItem->estimated_delivery_at = $validated['estimated_delivery_at'] ?? null;
+        }
+
+        $orderItem->save();
+
+        return back()->with('success', 'Status da entrega atualizado com sucesso!');
     }
-
-    $validated = $request->validate([
-        'status_delivery' => ['sometimes', 'required_without:status', 'nullable', 'in:processing,shipped,delivered,cancelled'],
-        'status' => ['sometimes', 'required_without:status_delivery', 'nullable', 'in:processing,shipped,delivered,cancelled'],
-        'estimated_delivery_at' => 'nullable|date',
-    ]);
-
-    $statusDelivery = $validated['status_delivery'] ?? $validated['status'] ?? $orderItem->status_delivery;
-
-    if (
-    ($statusDelivery === 'shipped' || $request->filled('estimated_delivery_at'))
-    && !$orderItem->shipped_at) {
-        $orderItem->shipped_at = now();
-    }
-
-    $orderItem->status_delivery = $statusDelivery;
-
-    if ($request->has('estimated_delivery_at')) {
-        $orderItem->estimated_delivery_at = $validated['estimated_delivery_at'] ?? null;
-    }
-
-    $orderItem->save();
-
-    return back()->with('success', 'Status da entrega atualizado com sucesso!');
-}
 }

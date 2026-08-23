@@ -53,13 +53,13 @@
                                             👤 Vendedor: {{ $realItem->seller->name }}
                                         </div>
                                         <div class="font-semibold text-xl text-gray-800 leading-tight">
-                                            📧 gmail: {{ $realItem->seller->email ?? 'Não informado' }}
+                                            📧 gmail: {{ $realItem->seller->user->email ?? 'Não informado' }}
                                         </div>
                                         <div class="font-semibold text-xl text-gray-800 leading-tight">
-                                            📞 telefone: {{ $realItem->seller->phone ?? $realItem->seller->telefone ?? 'Não informado' }}
+                                            📞 telefone: {{ $realItem->seller->user->phone ?? $realItem->seller->user->telefone ?? 'Não informado' }}
                                         </div>
                                         <div class="font-semibold text-xl text-gray-800 leading-tight">
-                                            📍 {{ $realItem->seller->address ?? $realItem->seller->endereco ?? 'Não informado' }}
+                                            📍 {{ $realItem->seller->user->address ?? $realItem->seller->user->endereco ?? 'Não informado' }}
                                         </div>
                                     </div>
                                 @endif
