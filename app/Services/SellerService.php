@@ -34,7 +34,7 @@ class SellerService
 
     public function getProducts(Seller $seller): LengthAwarePaginator
     {
-        $perPage = config('Seller.products_per_page', 24);
+        $perPage = config('seller.products_per_page', 24);
 
         return Product::where('seller_id', $seller->id)
             ->latest()
@@ -55,7 +55,7 @@ class SellerService
 
     public function getServices(Seller $seller): LengthAwarePaginator
     {
-        $perPage = config('Seller.services_per_page', 24);
+        $perPage = config('seller.services_per_page', 24);
 
         return Service::where('seller_id', $seller->id)
             ->latest()
@@ -80,10 +80,15 @@ class SellerService
         Seller $seller
     ): void {
 
-        if ($request->hasFile('image')) {
-            $validated['image'] = $request
-                ->file('image')
-                ->store('products', 'public');
+        if ($request->hasFile('images')) {
+            $maxImages = config('seller.validation.images_max', 10);
+            $newImages = collect($request->file('images'))
+                ->take($maxImages)
+                ->map(fn($image) => $image->store('products', 'public'))
+                ->values()
+                ->all();
+            $validated['images'] = $newImages;
+            $validated['image'] = $validated['images'][0];
         }
 
         $validated['user_id'] = Auth::id();
@@ -117,10 +122,16 @@ class SellerService
         Request $request
     ): void {
 
-        if ($request->hasFile('image')) {
-            $validated['image'] = $request
-                ->file('image')
-                ->store('products', 'public');
+        if ($request->hasFile('images')) {
+            $maxImages = config('seller.validation.images_max', 10);
+            $existingImages = $product->images ?? [];
+            $newImages = collect($request->file('images'))
+                ->take(max(0, $maxImages - count($existingImages)))
+                ->map(fn($image) => $image->store('products', 'public'))
+                ->values()
+                ->all();
+            $validated['images'] = array_values(array_merge($existingImages, $newImages));
+            $validated['image'] = $validated['images'][0];
         }
 
         $validated['is_featured'] =
@@ -145,10 +156,16 @@ class SellerService
         Request $request
     ): void {
 
-        if ($request->hasFile('image')) {
-            $validated['image'] = $request
-                ->file('image')
-                ->store('products', 'public');
+        if ($request->hasFile('images')) {
+            $maxImages = config('seller.validation.images_max', 10);
+            $existingImages = $service->images ?? [];
+            $newImages = collect($request->file('images'))
+                ->take(max(0, $maxImages - count($existingImages)))
+                ->map(fn($image) => $image->store('products', 'public'))
+                ->values()
+                ->all();
+            $validated['images'] = array_values(array_merge($existingImages, $newImages));
+            $validated['image'] = $validated['images'][0];
         }
 
         $validated['is_featured'] =

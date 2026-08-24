@@ -112,9 +112,13 @@
 
                                         @if ($item->image)
 
-                                        <img
-                                            src="{{ asset('storage/' . $item->image) }}"
-                                            class="w-10 h-14 object-cover rounded shadow-sm shrink-0">
+                                        <div class="flex w-24 shrink-0 gap-2 overflow-x-auto">
+                                            @foreach (($item->images ?: [$item->image]) as $imagePath)
+                                            <img
+                                                src="{{ asset('storage/' . $imagePath) }}"
+                                                class="h-14 w-10 shrink-0 rounded object-cover shadow-sm">
+                                            @endforeach
+                                        </div>
 
                                         @else
 
@@ -356,9 +360,14 @@
 
                                         @if ($item->image)
 
-                                        <img
-                                            src="{{ asset('storage/' . $item->image) }}"
-                                            class="w-10 h-14 object-cover rounded shadow-sm shrink-0">
+                                        <div class="flex w-24 shrink-0 gap-2 overflow-x-auto">
+                                            @foreach (($item->images ?: [$item->image]) as $imagePath)
+                                            <img
+                                                src="{{ asset('storage/' . $imagePath) }}"
+                                                alt="{{ $item->name }}"
+                                                class="h-14 w-10 shrink-0 rounded object-cover shadow-sm">
+                                            @endforeach
+                                        </div>
 
                                         @else
 

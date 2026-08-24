@@ -122,50 +122,6 @@
         @endif
    
 
-        <!-- MODAL DE CHECKOUT SIMULADO -->
-        <div x-show="openCheckoutModal" 
-             x-cloak 
-             class="fixed inset-0 z-50 overflow-y-auto bg-gray-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-            
-            <div @click.away="openCheckoutModal = false" class="bg-white dark:bg-gray-800 rounded-lg shadow-xl max-w-md w-full p-6 relative">
-                
-                <h3 class="text-lg font-bold text-gray-900 dark:text-gray-100 mb-4">Escolha a Forma de Pagamento</h3>
-                
-                <form action="{{ route('checkout.process') }}" method="POST">
-                    @csrf
-                    
-                    <div class="space-y-3 mb-6">
-                        <label class="flex items-center p-3 border rounded-lg cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700 dark:border-gray-600">
-                            <input type="radio" name="payment_method" value="pix" x-model="paymentMethod" class="text-indigo-600">
-                            <span class="ml-3 text-sm font-semibold text-gray-800 dark:text-gray-200">⚡ PIX (Aprovação Imediata)</span>
-                        </label>
-
-                        <label class="flex items-center p-3 border rounded-lg cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700 dark:border-gray-600">
-                            <input type="radio" name="payment_method" value="credit_card" x-model="paymentMethod" class="text-indigo-600">
-                            <span class="ml-3 text-sm font-semibold text-gray-800 dark:text-gray-200">💳 Cartão de Crédito</span>
-                        </label>
-
-                        <label class="flex items-center p-3 border rounded-lg cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700 dark:border-gray-600">
-                            <input type="radio" name="payment_method" value="debit_card" x-model="paymentMethod" class="text-indigo-600">
-                            <span class="ml-3 text-sm font-semibold text-gray-800 dark:text-gray-200">💳 Cartão de Débito</span>
-                        </label>
-                    </div>
-
-                    <div class="text-sm font-bold text-gray-700 dark:text-gray-300 mb-6 flex justify-between border-t pt-3 dark:border-gray-700">
-                        <span>Total a Pagar:</span>
-                        <span class="text-green-600">R$ {{ number_format($total ?? 0, 2, ',', '.') }}</span>
-                    </div>
-
-                    <div class="flex justify-end gap-3">
-                        <button type="button" @click="openCheckoutModal = false" class="px-4 py-2 bg-gray-300 text-gray-700 rounded-md text-xs font-bold uppercase hover:bg-gray-400">
-                            Cancelar
-                        </button>
-                        <button type="submit" class="px-4 py-2 bg-green-600 text-white rounded-md text-xs font-bold uppercase hover:bg-green-700">
-                            Confirmar Pagamento
-                        </button>
-                    </div>
-                </form>
-            </div>
-        </div>
+        @include('modals.checkout')
     </div>
 </x-app-layout>

@@ -12,6 +12,7 @@ use Illuminate\Validation\Rule;
 class SellerController extends Controller
 {
     protected SellerService $sellerService;
+    protected array $sellerConfig;
 
 
     /*
@@ -23,6 +24,7 @@ class SellerController extends Controller
     public function __construct(SellerService $sellerService)
     {
         $this->sellerService = $sellerService;
+        $this->sellerConfig = config('seller.validation', []);
     }
 
 
@@ -76,7 +78,7 @@ class SellerController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate([
-            'name' => 'required|string|max:255',
+            'name' => 'required|string|max:' . $this->sellerConfig['name_max'],
 
             'type' => 'required|in:product,service',
 
@@ -95,8 +97,8 @@ class SellerController extends Controller
                 'min:0',
             ],
 
-            'image' =>
-            'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:2048',
+            'images' => 'required|array|min:1|max:' . $this->sellerConfig['images_max'],
+            'images.*' => 'image|mimes:jpeg,png,jpg,gif,webp|max:' . $this->sellerConfig['image_max_kb'],
 
             'description' => 'required|string',
 
@@ -109,7 +111,7 @@ class SellerController extends Controller
                 Rule::requiredIf($request->input('type') === 'service'),
                 'nullable',
                 'integer',
-                'min:1',
+                'min:' . $this->sellerConfig['duration_min'],
             ],
 
             'localAtendimento' => [
@@ -185,7 +187,7 @@ class SellerController extends Controller
             ->authorizeProduct($product, $seller);
 
         $validated = $request->validate([
-            'name' => 'required|string|max:255',
+            'name' => 'required|string|max:' . $this->sellerConfig['name_max'],
 
             'description' => 'required|string',
 
@@ -198,8 +200,8 @@ class SellerController extends Controller
             'height' => 'nullable|numeric|min:0',
             'length' => 'nullable|numeric|min:0',
 
-            'image' =>
-            'nullable|image|mimes:jpeg,png,jpg,webp|max:2048',
+            'images' => 'nullable|array|max:' . $this->sellerConfig['images_max'],
+            'images.*' => 'image|mimes:jpeg,png,jpg,webp|max:' . $this->sellerConfig['image_max_kb'],
 
             'is_featured' =>
             'nullable|boolean',
@@ -294,18 +296,18 @@ class SellerController extends Controller
             ->authorizeService($service, $seller);
 
         $validated = $request->validate([
-            'name' => 'required|string|max:255',
+            'name' => 'required|string|max:' . $this->sellerConfig['name_max'],
 
             'description' => 'required|string',
 
             'price' => 'required|numeric|min:0',
 
             'category_id' => 'required|integer|exists:categories,id',
-            'duration' => 'nullable|integer|min:1',
+            'duration' => 'nullable|integer|min:' . $this->sellerConfig['duration_min'],
             'localAtendimento' => 'required|in:presencial,online,ambos',
 
-            'image' =>
-            'nullable|image|mimes:jpeg,png,jpg,webp|max:2048',
+            'images' => 'nullable|array|max:' . $this->sellerConfig['images_max'],
+            'images.*' => 'image|mimes:jpeg,png,jpg,webp|max:' . $this->sellerConfig['image_max_kb'],
 
             'is_featured' =>
             'nullable|boolean',

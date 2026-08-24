@@ -17,6 +17,7 @@ class Service extends Model
         'description',
         'price',
         'image',
+        'images',
         'is_featured',
         'cupom_description',
         'value_discount',
@@ -29,6 +30,7 @@ class Service extends Model
         'is_featured' => 'boolean',
         'price' => 'decimal:2',
         'value_discount' => 'decimal:2',
+        'images' => 'array',
     ];
 
     public function seller()

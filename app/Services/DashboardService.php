@@ -47,6 +47,7 @@ class DashboardService
                 'products.description',
                 'products.price',
                 'products.image',
+                'products.images',
                 'products.is_featured',
                 'products.cupom_description',
                 'products.value_discount',
@@ -79,6 +80,7 @@ class DashboardService
                 'services.description',
                 'services.price',
                 'services.image',
+                'services.images',
                 'services.is_featured',
                 'services.cupom_description',
                 'services.value_discount',
@@ -220,4 +222,3 @@ class DashboardService
         return $paginator;
     }
 }
-

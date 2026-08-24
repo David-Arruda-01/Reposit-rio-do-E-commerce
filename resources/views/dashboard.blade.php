@@ -9,6 +9,42 @@
         <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
             <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
                 @forelse($products as $product)
+                @php
+                $isService = $product instanceof \App\Models\Service;
+                $imagePaths = $product->images ?: ($product->image ? [$product->image] : []);
+                $imageUrls = collect($imagePaths)->map(fn ($path) => asset('storage/' . $path))->values()->all();
+                $details = [
+                'Tipo' => $isService ? 'Serviço' : 'Produto',
+                'ID' => $product->id,
+                'Usuário responsável (user_id)' => $product->user_id,
+                'Categoria (category_id)' => $product->category_id,
+                'Nome' => $product->name,
+                'Descrição' => $product->description,
+                'Preço' => 'R$ ' . number_format($product->price, 2, ',', '.'),
+                'Status' => $product->status,
+                'Destaque (is_featured)' => $product->is_featured ? 'Sim' : 'Não',
+                'Cupom' => $product->cupom_description ?: 'Não informado',
+                'Desconto' => $product->value_discount !== null
+                ? 'R$ ' . number_format($product->value_discount, 2, ',', '.')
+                : 'Não informado',
+                'Cupom ativo (status_coupon)' => $product->status_coupon === 'Y' ? 'Sim' : 'Não',
+                'Criado em' => optional($product->created_at)->format('d/m/Y H:i'),
+                'Atualizado em' => optional($product->updated_at)->format('d/m/Y H:i'),
+                ];
+
+                if ($isService) {
+                $details['Duração (duration)'] = $product->duration
+                ? $product->duration . ' minutos'
+                : 'Não informada';
+                $details['Local de atendimento (localAtendimento)'] = $product->localAtendimento;
+                } else {
+                $details['Estoque (stock)'] = $product->stock;
+                $details['Peso (peso)'] = $product->peso !== null ? $product->peso . ' kg' : 'Não informado';
+                $details['Largura (width)'] = $product->width !== null ? $product->width . ' cm' : 'Não informada';
+                $details['Altura (height)'] = $product->height !== null ? $product->height . ' cm' : 'Não informada';
+                $details['Comprimento (length)'] = $product->length !== null ? $product->length . ' cm' : 'Não informado';
+                }
+                @endphp
                 <div class="bg-white rounded-lg shadow overflow-hidden relative flex flex-col justify-between">
 
                     <!-- Container das Tags no Canto Superior Direito -->
@@ -44,8 +80,8 @@
                         @endif
 
                         <div class="p-4">
-                            <span class="text-xs uppercase font-bold {{ $product instanceof \App\Models\Service ? 'text-purple-500' : 'text-indigo-500' }}">
-                                {{ $product instanceof \App\Models\Service ? 'Serviço' : 'Produto' }}
+                            <span class="text-xs uppercase font-bold {{ $isService ? 'text-purple-500' : 'text-indigo-500' }}">
+                                {{ $isService ? 'Serviço' : 'Produto' }}
                             </span>
                             <h3 class="font-bold text-lg text-gray-900 truncate">{{ $product->name }}</h3>
                             <p class="text-xs text-gray-500 mb-2">Anunciado por: {{ $product->seller->name ?? 'Vendedor' }}</p>
@@ -71,14 +107,23 @@
                             @endif
                         </div>
 
-                        <form action="{{ route('cart.add') }}" method="POST">
-                            @csrf
-                            <input type="hidden" name="type" value="{{ $product instanceof \App\Models\Service ? 'service' : 'product' }}">
-                            <input type="hidden" name="item_id" value="{{ $product->id }}">
-                            <button type="submit" class="px-3 py-2 bg-indigo-600 text-white text-xs font-bold rounded hover:bg-indigo-700 transition">
-                                + Carrinho
+                        <div class="flex items-center gap-2">
+                            <button
+                                type="button"
+                                class="js-details-button px-3 py-2 border border-gray-300 text-gray-700 text-xs font-bold rounded hover:bg-gray-100 transition"
+                                data-details="{{ base64_encode(json_encode(['type' => $isService ? 'Serviço' : 'Produto', 'images' => $imageUrls, 'fields' => $details])) }}">
+                                Ver detalhes
                             </button>
-                        </form>
+
+                            <form action="{{ route('cart.add') }}" method="POST">
+                                @csrf
+                                <input type="hidden" name="type" value="{{ $isService ? 'service' : 'product' }}">
+                                <input type="hidden" name="item_id" value="{{ $product->id }}">
+                                <button type="submit" class="px-3 py-2 bg-indigo-600 text-white text-xs font-bold rounded hover:bg-indigo-700 transition">
+                                    + Carrinho
+                                </button>
+                            </form>
+                        </div>
                     </div>
                 </div>
                 @empty
@@ -87,6 +132,8 @@
                 </div>
                 @endforelse
             </div>
+
+            @include('modals.dashboard-details')
 
             <div class="mt-6">
                 {{ $products->links() }}

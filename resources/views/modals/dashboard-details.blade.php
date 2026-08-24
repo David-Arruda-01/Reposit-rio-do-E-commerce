@@ -1,0 +1,81 @@
+<div id="details-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-gray-900/60 p-4" role="dialog" aria-modal="true" aria-labelledby="details-modal-title">
+    <div class="w-full max-w-5xl max-h-[90vh] overflow-y-auto rounded-lg bg-white shadow-2xl">
+        <div class="flex justify-end border-b border-gray-200 px-6 py-3">
+            <button type="button" id="details-modal-close" class="text-2xl leading-none text-gray-500 hover:text-gray-900" aria-label="Fechar">&times;</button>
+        </div>
+
+        <div class="flex flex-row items-start gap-6 p-6">
+            <div class="w-56 shrink-0" style="width: 220px;">
+                <div id="details-modal-images" class="hidden space-y-2"></div>
+                <div id="details-modal-no-image" class="flex aspect-square items-center justify-center rounded-md bg-gray-100 text-sm text-gray-400">Sem imagem</div>
+            </div>
+            <div class="min-w-0 flex-1">
+                <div class="mb-5 border-b border-gray-200 pb-4">
+                    <p id="details-modal-type" class="text-xs font-bold uppercase tracking-wider text-indigo-600"></p>
+                    <h2 id="details-modal-title" class="mt-1 text-2xl font-bold text-gray-900"></h2>
+                </div>
+                <dl id="details-modal-fields" class="grid grid-cols-1 gap-4 sm:grid-cols-2"></dl>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    (() => {
+        const modal = document.getElementById('details-modal');
+        const closeButton = document.getElementById('details-modal-close');
+        const title = document.getElementById('details-modal-title');
+        const type = document.getElementById('details-modal-type');
+        const images = document.getElementById('details-modal-images');
+        const noImage = document.getElementById('details-modal-no-image');
+        const fields = document.getElementById('details-modal-fields');
+
+        const closeModal = () => {
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        };
+
+        document.querySelectorAll('.js-details-button').forEach((button) => {
+            button.addEventListener('click', () => {
+                const details = JSON.parse(atob(button.dataset.details));
+                const entries = Object.entries(details.fields);
+
+                type.textContent = details.type;
+                title.textContent = details.fields.Nome;
+                fields.replaceChildren(...entries.map(([label, value]) => {
+                    const wrapper = document.createElement('div');
+                    const heading = document.createElement('dt');
+                    const content = document.createElement('dd');
+
+                    heading.className = 'text-xs font-semibold uppercase tracking-wide text-gray-500';
+                    content.className = 'mt-1 break-words text-sm text-gray-900';
+                    heading.textContent = label;
+                    content.textContent = value ?? 'Não informado';
+                    wrapper.append(heading, content);
+                    return wrapper;
+                }));
+
+                const imageUrls = details.images || (details.image ? [details.image] : []);
+                images.replaceChildren(...imageUrls.map((url, index) => {
+                    const image = document.createElement('img');
+                    image.src = url;
+                    image.alt = `${details.type} - imagem ${index + 1}`;
+                    image.className = 'block aspect-square w-full rounded-md object-cover';
+                    return image;
+                }));
+                images.classList.toggle('hidden', imageUrls.length === 0);
+                noImage.classList.toggle('hidden', imageUrls.length > 0);
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+            });
+        });
+
+        closeButton.addEventListener('click', closeModal);
+        modal.addEventListener('click', (event) => {
+            if (event.target === modal) closeModal();
+        });
+        document.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape') closeModal();
+        });
+    })();
+</script>

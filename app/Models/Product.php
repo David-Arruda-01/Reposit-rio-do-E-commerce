@@ -22,6 +22,7 @@ class Product extends Model
         'name',
         'price',
         'image',
+        'images',
         'description',
         'is_featured',
         'cupom_description',
@@ -38,6 +39,7 @@ class Product extends Model
         'status' => 'string',
         'is_featured' => 'boolean',
         'price' => 'decimal:2',
+        'images' => 'array',
         'value_discount' => 'decimal:2',
     ];
 
