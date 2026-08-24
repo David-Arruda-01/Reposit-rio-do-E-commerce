@@ -10,6 +10,13 @@ class Product extends Model
     use HasFactory;
 
     protected $fillable = [
+        'category_id',
+        'stock',
+        'peso',
+        'width',
+        'height',
+        'length',
+        'status',
         'user_id',
         'seller_id',
         'name',
@@ -23,6 +30,12 @@ class Product extends Model
     ];
 
     protected $casts = [
+        'stock' => 'integer',
+        'peso' => 'decimal:3',
+        'width' => 'decimal:2',
+        'height' => 'decimal:2',
+        'length' => 'decimal:2',
+        'status' => 'string',
         'is_featured' => 'boolean',
         'price' => 'decimal:2',
         'value_discount' => 'decimal:2',
@@ -36,6 +49,11 @@ class Product extends Model
     public function user()
     {
         return $this->belongsTo(User::class, 'user_id');
+    }
+
+    public function category()
+    {
+        return $this->belongsTo(Category::class, 'category_id');
     }
 
     public function getTypeAttribute(): string

@@ -97,6 +97,7 @@ class SellerService
         unset($validated['type']);
 
         if ($type === 'service') {
+            unset($validated['stock'], $validated['peso'], $validated['width'], $validated['height'], $validated['length']);
             Service::create($validated);
         } else {
             Product::create($validated);

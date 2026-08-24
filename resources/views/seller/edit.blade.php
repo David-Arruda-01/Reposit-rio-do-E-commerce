@@ -1,4 +1,5 @@
 <x-app-layout>
+    @php($isProduct = $product instanceof \App\Models\Product)
     <x-slot name="header">
         <h2 class="font-semibold text-xl text-gray-800 dark:text-gray-200 leading-tight">
             {{ __('Painel do Vendedor - Editar Produto/Serviço') }}
@@ -51,7 +52,7 @@
                                 :value="old('name', $product->name)"
                                 required
                                 placeholder="Ex: Notebook Dell, Manutenção de Computadores..." />
-                        </div>   
+                        </div>
 
                         <!-- Preço -->
                         <div>
@@ -97,6 +98,59 @@
 
                     </div>
 
+                    @if ($isProduct)
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-6">
+                        <div>
+                            <x-input-label for="category_id" value="Categoria" class="font-bold mb-2" />
+                            <select id="category_id" name="category_id" required class="block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white">
+                                <option value="">Selecione a categoria</option>
+                                @foreach ($categories as $category)
+                                <option value="{{ $category->id }}" {{ old('category_id', $product->category_id) == $category->id ? 'selected' : '' }}>{{ $category->nome }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div>
+                            <x-input-label for="stock" value="Estoque" class="font-bold mb-2" />
+                            <x-text-input id="stock" name="stock" type="number" min="0" required class="block w-full" :value="old('stock', $product->stock)" />
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mt-6">
+                        @foreach (['peso' => 'Peso (kg)', 'width' => 'Largura (cm)', 'height' => 'Altura (cm)', 'length' => 'Comprimento (cm)'] as $field => $label)
+                        <div>
+                            <x-input-label for="{{ $field }}" value="{{ $label }}" class="font-bold mb-2" />
+                            <x-text-input id="{{ $field }}" name="{{ $field }}" type="number" step="0.001" min="0" class="block w-full" :value="old('{{ $field }}', $product->{$field})" />
+                        </div>
+                        @endforeach
+                    </div>
+                    @endif
+
+                    @if (!$isProduct)
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-6">
+                        <div>
+                            <x-input-label for="category_id" value="Categoria" class="font-bold mb-2" />
+                            <select id="category_id" name="category_id" required class="block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white">
+                                <option value="">Selecione a categoria</option>
+                                @foreach ($categories as $category)
+                                <option value="{{ $category->id }}" {{ old('category_id', $product->category_id) == $category->id ? 'selected' : '' }}>{{ $category->nome }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div>
+                            <x-input-label for="duration" value="Duração (minutos)" class="font-bold mb-2" />
+                            <x-text-input id="duration" name="duration" type="number" min="1" class="block w-full" :value="old('duration', $product->duration)" />
+                        </div>
+                        <div>
+                            <x-input-label for="localAtendimento" value="Local de atendimento" class="font-bold mb-2" />
+                            <select id="localAtendimento" name="localAtendimento" required class="block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white">
+                                @foreach (['presencial' => 'Presencial', 'online' => 'Online', 'ambos' => 'Presencial e online'] as $value => $label)
+                                <option value="{{ $value }}" {{ old('localAtendimento', $product->localAtendimento) === $value ? 'selected' : '' }}>{{ $label }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                    </div>
+                    @endif
+
                     <!-- Descrição -->
                     <div class="mt-6">
 
@@ -138,10 +192,7 @@
                         </div>
                     </div>
 
-                    @php
-                    // Verifica se existe cupom salvo no banco ou se veio preenchido no reload de erro (old)
-                    $hasCoupon = old('has_coupon', !empty($product->cupom_description) || !empty($product->value_discount));
-                    @endphp
+                    @php($hasCoupon = old('has_coupon', !empty($product->cupom_description) || !empty($product->value_discount)))
 
                     <!-- Bloco de Cupom de Desconto (Estilização em Amarelo/Dourado) -->
                     <div class="mt-6 rounded-lg border border-yellow-300 bg-yellow-100 dark:bg-yellow-900/30 p-5">

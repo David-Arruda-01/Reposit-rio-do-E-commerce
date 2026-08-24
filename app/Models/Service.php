@@ -7,6 +7,10 @@ use Illuminate\Database\Eloquent\Model;
 class Service extends Model
 {
     protected $fillable = [
+        'category_id',
+        'duration',
+        'localAtendimento',
+        'status',
         'user_id',
         'seller_id',
         'name',
@@ -20,6 +24,8 @@ class Service extends Model
     ];
 
     protected $casts = [
+        'duration' => 'integer',
+        'status' => 'string',
         'is_featured' => 'boolean',
         'price' => 'decimal:2',
         'value_discount' => 'decimal:2',
@@ -33,6 +39,11 @@ class Service extends Model
     public function user()
     {
         return $this->belongsTo(User::class, 'user_id');
+    }
+
+    public function category()
+    {
+        return $this->belongsTo(Category::class, 'category_id');
     }
 
     public function getTypeAttribute(): string

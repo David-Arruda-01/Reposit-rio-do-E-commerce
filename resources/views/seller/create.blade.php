@@ -113,6 +113,50 @@
                                 hover:file:bg-indigo-700">
                         </div>
 
+                        <!-- Categoria -->
+                        <div>
+                            <x-input-label for="category_id" value="Categoria" class="font-bold mb-2" />
+                            <select id="category_id" name="category_id" class="block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white">
+                                <option value="">Selecione a categoria</option>
+                                @foreach ($categories as $category)
+                                <option value="{{ $category->id }}" {{ old('category_id') == $category->id ? 'selected' : '' }}>{{ $category->nome }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+
+                        <!-- Estoque -->
+                        <div>
+                            <x-input-label for="stock" value="Estoque" class="font-bold mb-2" />
+                            <x-text-input id="stock" name="stock" type="number" min="0" class="block w-full" :value="old('stock', 0)" />
+                        </div>
+
+                    </div>
+
+                    <!-- Dados do serviço -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-6">
+                        <div>
+                            <x-input-label for="duration" value="Duração (minutos)" class="font-bold mb-2" />
+                            <x-text-input id="duration" name="duration" type="number" min="1" class="block w-full" :value="old('duration')" />
+                        </div>
+                        <div>
+                            <x-input-label for="localAtendimento" value="Local de atendimento" class="font-bold mb-2" />
+                            <select id="localAtendimento" name="localAtendimento" class="block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white">
+                                <option value="">Selecione onde o serviço é realizado</option>
+                                @foreach (['presencial' => 'Presencial', 'online' => 'Online', 'ambos' => 'Presencial e online'] as $value => $label)
+                                <option value="{{ $value }}" {{ old('localAtendimento') === $value ? 'selected' : '' }}>{{ $label }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Dimensões do produto -->
+                    <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mt-6">
+                        @foreach (['peso' => 'Peso (kg)', 'width' => 'Largura (cm)', 'height' => 'Altura (cm)', 'length' => 'Comprimento (cm)'] as $field => $label)
+                        <div>
+                            <x-input-label for="{{ $field }}" value="{{ $label }}" class="font-bold mb-2" />
+                            <x-text-input id="{{ $field }}" name="{{ $field }}" type="number" step="0.001" min="0" class="block w-full" :value="old('{{ $field }}')" />
+                        </div>
+                        @endforeach
                     </div>
 
                     <!-- Descrição -->

@@ -4,8 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Models\Product;
 use App\Models\Service;
+use App\Models\Category;
 use App\Services\SellerService;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class SellerController extends Controller
 {
@@ -59,7 +61,9 @@ class SellerController extends Controller
 
     public function create()
     {
-        return view('seller.create');
+        return view('seller.create', [
+            'categories' => Category::orderBy('nome')->get(),
+        ]);
     }
 
 
@@ -78,16 +82,47 @@ class SellerController extends Controller
 
             'price' => 'required|numeric|min:0',
 
-            'image' =>
-                'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:2048',
+            'category_id' => [
+                'required',
+                'integer',
+                'exists:categories,id',
+            ],
 
-            'description' => 'nullable|string',
+            'stock' => [
+                Rule::requiredIf($request->input('type') === 'product'),
+                'nullable',
+                'integer',
+                'min:0',
+            ],
+
+            'image' =>
+            'nullable|image|mimes:jpeg,png,jpg,gif,webp|max:2048',
+
+            'description' => 'required|string',
+
+            'peso' => 'nullable|numeric|min:0',
+            'width' => 'nullable|numeric|min:0',
+            'height' => 'nullable|numeric|min:0',
+            'length' => 'nullable|numeric|min:0',
+
+            'duration' => [
+                Rule::requiredIf($request->input('type') === 'service'),
+                'nullable',
+                'integer',
+                'min:1',
+            ],
+
+            'localAtendimento' => [
+                Rule::requiredIf($request->input('type') === 'service'),
+                'nullable',
+                'in:presencial,online,ambos',
+            ],
 
             'cupom_description' =>
-                'nullable|string|max:50',
+            'nullable|string|max:50',
 
             'value_discount' =>
-                'nullable|numeric|min:0',
+            'nullable|numeric|min:0',
         ]);
 
         $seller = $this->sellerService
@@ -124,7 +159,10 @@ class SellerController extends Controller
 
         return view(
             'seller.edit',
-            compact('product')
+            [
+                'product' => $product,
+                'categories' => Category::orderBy('nome')->get(),
+            ]
         );
     }
 
@@ -149,21 +187,28 @@ class SellerController extends Controller
         $validated = $request->validate([
             'name' => 'required|string|max:255',
 
-            'description' => 'nullable|string',
+            'description' => 'required|string',
 
             'price' => 'required|numeric|min:0',
 
+            'category_id' => 'required|integer|exists:categories,id',
+            'stock' => 'required|integer|min:0',
+            'peso' => 'nullable|numeric|min:0',
+            'width' => 'nullable|numeric|min:0',
+            'height' => 'nullable|numeric|min:0',
+            'length' => 'nullable|numeric|min:0',
+
             'image' =>
-                'nullable|image|mimes:jpeg,png,jpg,webp|max:2048',
+            'nullable|image|mimes:jpeg,png,jpg,webp|max:2048',
 
             'is_featured' =>
-                'nullable|boolean',
+            'nullable|boolean',
 
             'cupom_description' =>
-                'nullable|string|max:50',
+            'nullable|string|max:50',
 
             'value_discount' =>
-                'nullable|numeric|min:0',
+            'nullable|numeric|min:0',
         ]);
 
         $this->sellerService->updateProduct(
@@ -223,7 +268,10 @@ class SellerController extends Controller
 
         return view(
             'seller.edit',
-            ['product' => $service]
+            [
+                'product' => $service,
+                'categories' => Category::orderBy('nome')->get(),
+            ]
         );
     }
 
@@ -248,21 +296,25 @@ class SellerController extends Controller
         $validated = $request->validate([
             'name' => 'required|string|max:255',
 
-            'description' => 'nullable|string',
+            'description' => 'required|string',
 
             'price' => 'required|numeric|min:0',
 
+            'category_id' => 'required|integer|exists:categories,id',
+            'duration' => 'nullable|integer|min:1',
+            'localAtendimento' => 'required|in:presencial,online,ambos',
+
             'image' =>
-                'nullable|image|mimes:jpeg,png,jpg,webp|max:2048',
+            'nullable|image|mimes:jpeg,png,jpg,webp|max:2048',
 
             'is_featured' =>
-                'nullable|boolean',
+            'nullable|boolean',
 
             'cupom_description' =>
-                'nullable|string|max:50',
+            'nullable|string|max:50',
 
             'value_discount' =>
-                'nullable|numeric|min:0',
+            'nullable|numeric|min:0',
         ]);
 
         $this->sellerService->updateService(

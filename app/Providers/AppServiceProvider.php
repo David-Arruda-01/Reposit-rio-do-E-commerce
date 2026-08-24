@@ -21,10 +21,10 @@ class AppServiceProvider extends ServiceProvider
      * Bootstrap any application services.
      */
     public function boot(): void
-{
-    Relation::morphMap([
-        'Product' => Product::class,
-        'Service' => Service::class,
-    ]);
-}
+    {
+        Relation::morphMap([
+            'Product' => Product::class,
+            'Service' => Service::class,
+        ]);
+    }
 }
