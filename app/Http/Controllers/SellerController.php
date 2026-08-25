@@ -89,7 +89,7 @@ class SellerController extends Controller
                 'required',
                 'integer',
                 Rule::exists('categories', 'id')->where(
-                    fn ($query) => $query->where('type', $request->input('type'))
+                    fn($query) => $query->where('type', $request->input('type'))
                 ),
             ],
 
@@ -200,7 +200,7 @@ class SellerController extends Controller
                 'required',
                 'integer',
                 Rule::exists('categories', 'id')->where(
-                    fn ($query) => $query->where('type', 'product')
+                    fn($query) => $query->where('type', 'product')
                 ),
             ],
             'stock' => 'required|integer|min:0',
@@ -211,6 +211,9 @@ class SellerController extends Controller
 
             'images' => 'nullable|array|max:' . $this->sellerConfig['images_max'],
             'images.*' => 'image|mimes:jpeg,png,jpg,webp|max:' . $this->sellerConfig['image_max_kb'],
+            'existing_images' => 'nullable|array',
+            'existing_images.*' => 'string',
+            'existing_images_submitted' => 'required|boolean',
 
             'is_featured' =>
             'nullable|boolean',
@@ -315,7 +318,7 @@ class SellerController extends Controller
                 'required',
                 'integer',
                 Rule::exists('categories', 'id')->where(
-                    fn ($query) => $query->where('type', 'service')
+                    fn($query) => $query->where('type', 'service')
                 ),
             ],
             'duration' => 'nullable|integer|min:' . $this->sellerConfig['duration_min'],
@@ -323,6 +326,9 @@ class SellerController extends Controller
 
             'images' => 'nullable|array|max:' . $this->sellerConfig['images_max'],
             'images.*' => 'image|mimes:jpeg,png,jpg,webp|max:' . $this->sellerConfig['image_max_kb'],
+            'existing_images' => 'nullable|array',
+            'existing_images.*' => 'string',
+            'existing_images_submitted' => 'required|boolean',
 
             'is_featured' =>
             'nullable|boolean',

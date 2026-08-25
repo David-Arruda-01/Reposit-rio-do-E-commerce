@@ -5,11 +5,13 @@ namespace App\Services;
 use App\Models\Product;
 use App\Models\Seller;
 use App\Models\Service;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Storage;
 
-class SellerService
+class SellerService extends Model
 {
     /*
     |--------------------------------------------------------------------------
@@ -36,7 +38,7 @@ class SellerService
     {
         $perPage = config('seller.products_per_page', 24);
 
-        return Product::where('seller_id', $seller->id)
+        return Product::where('seller_id', $seller->getAttribute('id'))
             ->latest()
             ->paginate(
                 $perPage,
@@ -57,7 +59,7 @@ class SellerService
     {
         $perPage = config('seller.services_per_page', 24);
 
-        return Service::where('seller_id', $seller->id)
+        return Service::where('seller_id', $seller->getAttribute('id'))
             ->latest()
             ->paginate(
                 $perPage,
@@ -92,7 +94,7 @@ class SellerService
         }
 
         $validated['user_id'] = Auth::id();
-        $validated['seller_id'] = $seller->id;
+        $validated['seller_id'] = $seller->getAttribute('id');
         $validated['is_featured'] = $request->has('is_featured');
         $validated['status_coupon'] =
             $request->has('has_coupon') ? 'Y' : 'N';
@@ -122,9 +124,10 @@ class SellerService
         Request $request
     ): void {
 
+        $existingImages = $this->retainedImages($product, $request);
+
         if ($request->hasFile('images')) {
             $maxImages = config('seller.validation.images_max', 10);
-            $existingImages = $product->images ?? [];
             $newImages = collect($request->file('images'))
                 ->take(max(0, $maxImages - count($existingImages)))
                 ->map(fn($image) => $image->store('products', 'public'))
@@ -132,6 +135,9 @@ class SellerService
                 ->all();
             $validated['images'] = array_values(array_merge($existingImages, $newImages));
             $validated['image'] = $validated['images'][0];
+        } else {
+            $validated['images'] = $existingImages;
+            $validated['image'] = $existingImages[0] ?? null;
         }
 
         $validated['is_featured'] =
@@ -156,9 +162,10 @@ class SellerService
         Request $request
     ): void {
 
+        $existingImages = $this->retainedImages($service, $request);
+
         if ($request->hasFile('images')) {
             $maxImages = config('seller.validation.images_max', 10);
-            $existingImages = $service->images ?? [];
             $newImages = collect($request->file('images'))
                 ->take(max(0, $maxImages - count($existingImages)))
                 ->map(fn($image) => $image->store('products', 'public'))
@@ -166,6 +173,9 @@ class SellerService
                 ->all();
             $validated['images'] = array_values(array_merge($existingImages, $newImages));
             $validated['image'] = $validated['images'][0];
+        } else {
+            $validated['images'] = $existingImages;
+            $validated['image'] = $existingImages[0] ?? null;
         }
 
         $validated['is_featured'] =
@@ -175,6 +185,20 @@ class SellerService
             $request->has('has_coupon') ? 'Y' : 'N';
 
         $service->update($validated);
+    }
+
+    private function retainedImages(Product|Service $announcement, Request $request): array
+    {
+        $storedImages = $announcement->images ?: ($announcement->image ? [$announcement->image] : []);
+        $retainedImages = $request->boolean('existing_images_submitted')
+            ? array_values(array_intersect($storedImages, $request->input('existing_images', [])))
+            : $storedImages;
+
+        foreach (array_diff($storedImages, $retainedImages) as $image) {
+            Storage::disk('public')->delete($image);
+        }
+
+        return $retainedImages;
     }
 
 
@@ -187,7 +211,7 @@ class SellerService
     public function authorizeProduct(Product $product, Seller $seller): void
     {
         abort_if(
-            $product->seller_id !== $seller->id,
+            $product->seller_id !== $seller->getAttribute('id'),
             403
         );
     }
@@ -202,7 +226,7 @@ class SellerService
     public function authorizeService(Service $service, Seller $seller): void
     {
         abort_if(
-            $service->seller_id !== $seller->id,
+            $seller->getAttribute('id') !== $seller->getAttribute('id'),
             403
         );
     }

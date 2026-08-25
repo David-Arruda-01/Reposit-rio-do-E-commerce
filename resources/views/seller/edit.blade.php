@@ -1,7 +1,7 @@
 <x-app-layout>
 
     @php($isProduct = $product instanceof \App\Models\Product)
-    @php($existingImagesCount = count($product->images ?: ($product->image ? [$product->image] : [])))
+    @php($existingImagePaths = $product->images ?: ($product->image ? [$product->image] : []))
 
     <x-slot name="header">
         <h2 class="font-semibold text-xl text-gray-800 dark:text-gray-200 leading-tight">
@@ -39,12 +39,13 @@
                 </div>
 
                 {{-- FORMULÁRIO --}}
-                <form action="{{ $isProduct ? route('seller.store') : route('seller.store') }}"
+                <form action="{{ $isProduct ? route('seller.product.update', $product) : route('seller.service.update', $product) }}"
                     method="POST"
                     enctype="multipart/form-data">
 
                     @csrf
                     @method('PUT')
+                    <input type="hidden" name="existing_images_submitted" value="1">
 
                     {{-- NOME E PREÇO --}}
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -226,7 +227,7 @@
                     {{-- IMAGENS COM TRAVA DE 10 UNIDADES --}}
                     <div class="mt-6">
 
-                        <x-input-label for="images" value="Adicionar / Alterar Imagens (Máximo total: 10)" class="font-bold mb-2" />
+                        <x-input-label for="images" value="Imagens do Anúncio (Máximo: 10 imagens)" class="font-bold mb-2" />
 
                         {{-- Input para novas imagens --}}
                         <input
@@ -247,32 +248,17 @@
                             hover:file:bg-indigo-700">
 
                         <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
-                            Limite total de 10 imagens por anúncio (incluindo as já salvas).
+                            Você pode selecionar até 10 imagens no total, incluindo as já salvas.
                         </p>
 
-                        {{-- PREVIEW DAS NOVAS IMAGENS SELECIONADAS --}}
+                        {{-- PREVIEW DAS IMAGENS SELECIONADAS --}}
                         <div class="mt-4">
-                            <span id="new-images-title" class="text-xs font-semibold text-gray-500 uppercase tracking-wider hidden">Novas imagens selecionadas:</span>
-                            <div id="image-preview" class="mt-2 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4"></div>
+                            <span id="images-title" class="text-xs font-semibold text-gray-500 uppercase tracking-wider hidden">Imagens Selecionadas:</span>
+                            <div
+                                id="image-preview"
+                                data-existing-images='@json(array_values($existingImagePaths))'
+                                class="mt-2 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4"></div>
                         </div>
-
-                        {{-- IMAGENS JÁ CADASTRADAS NO BANCO --}}
-                        @if ($product->image || !empty($product->images))
-                        <div class="mt-6 pt-4 border-t border-gray-200 dark:border-gray-700">
-                            <span class="text-xs font-semibold text-gray-500 uppercase tracking-wider block mb-3">Imagens Atuais Cadastradas:</span>
-
-                            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
-                                @foreach (($product->images ?: [$product->image]) as $imagePath)
-                                <div class="relative aspect-square w-full rounded-lg overflow-hidden border border-gray-200 dark:border-gray-700 bg-gray-100 dark:bg-gray-900 shadow-sm">
-                                    <img
-                                        src="{{ asset('storage/' . $imagePath) }}"
-                                        alt="Imagem cadastrada"
-                                        class="w-full h-full object-cover">
-                                </div>
-                                @endforeach
-                            </div>
-                        </div>
-                        @endif
 
                     </div>
 
@@ -422,17 +408,13 @@
     }
 </script>
 
-{{-- SCRIPT DE IMAGENS NA EDIÇÃO (MÁX. 10 IMAGENS CONSIDERANDO JÁ EXISTENTES) --}}
+{{-- SCRIPT DE IMAGENS (MÁX. 10 IMAGENS) --}}
 <script>
     const inputImages = document.getElementById('images');
     const previewContainer = document.getElementById('image-preview');
-    const titleNewImages = document.getElementById('new-images-title');
-
-    const existingCount = {
-        $existingImagesCount
-    }
-
-    const MAX_TOTAL_IMAGES = 10;
+    const titleImages = document.getElementById('images-title');
+    const existingImages = JSON.parse(previewContainer.dataset.existingImages || '[]');
+    const MAX_IMAGES = 10;
 
     const selectedFiles = new DataTransfer();
 
@@ -440,12 +422,10 @@
         const newFiles = Array.from(this.files);
 
         for (const file of newFiles) {
-            const totalCount = existingCount + selectedFiles.items.length;
-
-            if (totalCount < MAX_TOTAL_IMAGES) {
+            if (existingImages.length + selectedFiles.items.length < MAX_IMAGES) {
                 selectedFiles.items.add(file);
             } else {
-                alert(`O limite é de ${MAX_TOTAL_IMAGES} imagens por anúncio. Você já possui ${existingCount} imagem(ns) salva(s).`);
+                alert(`Você pode enviar no máximo ${MAX_IMAGES} imagens!`);
                 break;
             }
         }
@@ -457,40 +437,76 @@
     function renderPreview() {
         previewContainer.replaceChildren();
 
-        if (selectedFiles.files.length > 0) {
-            titleNewImages?.classList.remove('hidden');
+        if (existingImages.length + selectedFiles.files.length > 0) {
+            titleImages?.classList.remove('hidden');
         } else {
-            titleNewImages?.classList.add('hidden');
+            titleImages?.classList.add('hidden');
         }
 
-        Array.from(selectedFiles.files).forEach((file, index) => {
-            const card = document.createElement('div');
-            card.className = 'relative aspect-square w-full rounded-lg overflow-hidden border border-indigo-200 dark:border-indigo-700 bg-gray-100 dark:bg-gray-900 shadow-sm group';
-
-            const image = document.createElement('img');
-            image.src = URL.createObjectURL(file);
-            image.alt = file.name;
-            image.className = 'w-full h-full object-cover';
-            image.onload = () => URL.revokeObjectURL(image.src);
-
-            const removeBtn = document.createElement('button');
-            removeBtn.type = 'button';
-            removeBtn.title = 'Remover esta nova imagem';
-            removeBtn.className = 'absolute top-2 right-2 bg-red-600 hover:bg-red-700 text-white p-1 rounded-full text-xs transition shadow-md focus:outline-none';
-            removeBtn.innerHTML = `
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
-                </svg>
-            `;
-
-            removeBtn.addEventListener('click', (e) => {
-                e.stopPropagation();
-                removeImage(index);
-            });
-
-            card.appendChild(image);
-            card.appendChild(removeBtn);
+        existingImages.forEach((path, index) => {
+            const card = createImageCard(
+                `{{ asset('storage') }}/${path}`,
+                path,
+                () => removeExistingImage(index)
+            );
             previewContainer.appendChild(card);
+        });
+
+        Array.from(selectedFiles.files).forEach((file, index) => {
+            const card = createImageCard(
+                URL.createObjectURL(file),
+                file.name,
+                () => removeImage(index)
+            );
+            card.querySelector('img').addEventListener('load', (event) => URL.revokeObjectURL(event.target.src));
+            previewContainer.appendChild(card);
+        });
+
+        updateRetainedImages();
+    }
+
+    function createImageCard(src, alt, onRemove) {
+        const card = document.createElement('div');
+        card.className = 'relative aspect-square w-full rounded-lg overflow-hidden border border-indigo-200 dark:border-indigo-700 bg-gray-100 dark:bg-gray-900 shadow-sm group';
+
+        const image = document.createElement('img');
+        image.src = src;
+        image.alt = alt;
+        image.className = 'w-full h-full object-cover';
+
+        const removeBtn = document.createElement('button');
+        removeBtn.type = 'button';
+        removeBtn.title = 'Remover imagem';
+        removeBtn.className = 'absolute top-2 right-2 bg-red-600 hover:bg-red-700 text-white p-1 rounded-full text-xs transition shadow-md focus:outline-none';
+        removeBtn.innerHTML = `
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+            </svg>
+        `;
+        removeBtn.addEventListener('click', (event) => {
+            event.stopPropagation();
+            onRemove();
+        });
+
+        card.appendChild(image);
+        card.appendChild(removeBtn);
+        return card;
+    }
+
+    function removeExistingImage(index) {
+        existingImages.splice(index, 1);
+        renderPreview();
+    }
+
+    function updateRetainedImages() {
+        document.querySelectorAll('input[name="existing_images[]"]').forEach((input) => input.remove());
+
+        existingImages.forEach((path) => {
+            const input = document.createElement('input');
+            input.type = 'hidden';
+            input.name = 'existing_images[]';
+            input.value = path;
+            inputImages.form.appendChild(input);
         });
     }
 
@@ -499,4 +515,6 @@
         inputImages.files = selectedFiles.files;
         renderPreview();
     }
+
+    renderPreview();
 </script>
