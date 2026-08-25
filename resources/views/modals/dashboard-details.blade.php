@@ -6,10 +6,10 @@
 
         <div class="flex flex-row items-start gap-6 p-6">
             <div class="w-56 shrink-0" style="width: 220px;">
-                <div id="details-modal-images" class="hidden space-y-2"></div>
+                <div id="details-modal-images" class="hidden space-y-4"></div>
                 <div id="details-modal-no-image" class="flex aspect-square items-center justify-center rounded-md bg-gray-100 text-sm text-gray-400">Sem imagem</div>
             </div>
-            <div class="min-w-0 flex-1">
+            <div class="min-w-0 flex-1 w-full">
                 <div class="mb-5 border-b border-gray-200 pb-4">
                     <p id="details-modal-type" class="text-xs font-bold uppercase tracking-wider text-indigo-600"></p>
                     <h2 id="details-modal-title" class="mt-1 text-2xl font-bold text-gray-900"></h2>

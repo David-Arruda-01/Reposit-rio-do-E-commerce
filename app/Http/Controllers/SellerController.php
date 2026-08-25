@@ -64,7 +64,8 @@ class SellerController extends Controller
     public function create()
     {
         return view('seller.create', [
-            'categories' => Category::orderBy('nome')->get(),
+            'productCategories' => Category::where('type', 'product')->orderBy('nome')->get(),
+            'serviceCategories' => Category::where('type', 'service')->orderBy('nome')->get(),
         ]);
     }
 
@@ -87,7 +88,9 @@ class SellerController extends Controller
             'category_id' => [
                 'required',
                 'integer',
-                'exists:categories,id',
+                Rule::exists('categories', 'id')->where(
+                    fn ($query) => $query->where('type', $request->input('type'))
+                ),
             ],
 
             'stock' => [
@@ -163,7 +166,7 @@ class SellerController extends Controller
             'seller.edit',
             [
                 'product' => $product,
-                'categories' => Category::orderBy('nome')->get(),
+                'categories' => Category::where('type', 'product')->orderBy('nome')->get(),
             ]
         );
     }
@@ -193,7 +196,13 @@ class SellerController extends Controller
 
             'price' => 'required|numeric|min:0',
 
-            'category_id' => 'required|integer|exists:categories,id',
+            'category_id' => [
+                'required',
+                'integer',
+                Rule::exists('categories', 'id')->where(
+                    fn ($query) => $query->where('type', 'product')
+                ),
+            ],
             'stock' => 'required|integer|min:0',
             'peso' => 'nullable|numeric|min:0',
             'width' => 'nullable|numeric|min:0',
@@ -272,7 +281,7 @@ class SellerController extends Controller
             'seller.edit',
             [
                 'product' => $service,
-                'categories' => Category::orderBy('nome')->get(),
+                'categories' => Category::where('type', 'service')->orderBy('nome')->get(),
             ]
         );
     }
@@ -302,7 +311,13 @@ class SellerController extends Controller
 
             'price' => 'required|numeric|min:0',
 
-            'category_id' => 'required|integer|exists:categories,id',
+            'category_id' => [
+                'required',
+                'integer',
+                Rule::exists('categories', 'id')->where(
+                    fn ($query) => $query->where('type', 'service')
+                ),
+            ],
             'duration' => 'nullable|integer|min:' . $this->sellerConfig['duration_min'],
             'localAtendimento' => 'required|in:presencial,online,ambos',
 

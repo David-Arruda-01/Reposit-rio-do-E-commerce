@@ -10,14 +10,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('services', function (Blueprint $table) {
-            $table->foreignId('categoria_id')->nullable()->after('usuario_id')->constrained('categories')->restrictOnDelete();
-            $table->string('nome', 150)->nullable()->after('categoria_id');
-            $table->text('descricao')->nullable()->after('nome');
-            $table->decimal('preco', 10, 2)->nullable()->after('descricao');
-            $table->unsignedInteger('duracao')->nullable()->after('preco');
-            $table->enum('localAtendimento', ['presencial', 'online', 'ambos'])->nullable()->after('duracao');
-            $table->enum('status', ['ativo', 'inativo'])->default('ativo')->after('localAtendimento');
-            $table->string('imagemPrincipal', 255)->nullable()->after('status');
+            $table->foreignId('category_id')->nullable()->after('id');
         });
 
         DB::table('categories')->insertOrIgnore([
@@ -31,39 +24,20 @@ return new class extends Migration
 
         foreach ($services as $service) {
             DB::table('services')->where('id', $service->id)->update([
-                'categoria_id' => $categoryId,
-                'nome' => $service->name,
-                'descricao' => $service->description ?? '',
-                'preco' => $service->price,
-                'localAtendimento' => 'ambos',
-                'imagemPrincipal' => $service->image,
+                'category_id' => $categoryId,
             ]);
         }
 
         Schema::table('services', function (Blueprint $table) {
-            $table->foreignId('categoria_id')->nullable(false)->change();
-            $table->string('nome', 150)->nullable(false)->change();
-            $table->text('descricao')->nullable(false)->change();
-            $table->decimal('preco', 10, 2)->nullable(false)->change();
-            $table->enum('localAtendimento', ['presencial', 'online', 'ambos'])->nullable(false)->change();
+            $table->foreignId('category_id')->nullable(false)->change();
         });
     }
 
     public function down(): void
     {
         Schema::table('services', function (Blueprint $table) {
-            $table->dropForeign(['categoria_id']);
-            $table->dropForeign(['usuario_id']);
             $table->dropColumn([
-                'usuario_id',
-                'categoria_id',
-                'nome',
-                'descricao',
-                'preco',
-                'duracao',
-                'localAtendimento',
-                'status',
-                'imagemPrincipal',
+                'category_id',
             ]);
         });
     }

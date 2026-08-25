@@ -16,33 +16,33 @@
                 $details = [
                 'Tipo' => $isService ? 'Serviço' : 'Produto',
                 'ID' => $product->id,
-                'Usuário responsável (user_id)' => $product->user_id,
-                'Categoria (category_id)' => $product->category_id,
+                'Usuário responsável' => $product->user_id,
+                'Categoria' => $product->category_id,
                 'Nome' => $product->name,
                 'Descrição' => $product->description,
                 'Preço' => 'R$ ' . number_format($product->price, 2, ',', '.'),
                 'Status' => $product->status,
-                'Destaque (is_featured)' => $product->is_featured ? 'Sim' : 'Não',
+                'Destaque' => $product->is_featured ? 'Sim' : 'Não',
                 'Cupom' => $product->cupom_description ?: 'Não informado',
                 'Desconto' => $product->value_discount !== null
                 ? 'R$ ' . number_format($product->value_discount, 2, ',', '.')
                 : 'Não informado',
-                'Cupom ativo (status_coupon)' => $product->status_coupon === 'Y' ? 'Sim' : 'Não',
+                'Cupom ativo' => $product->status_coupon === 'Y' ? 'Sim' : 'Não',
                 'Criado em' => optional($product->created_at)->format('d/m/Y H:i'),
                 'Atualizado em' => optional($product->updated_at)->format('d/m/Y H:i'),
                 ];
 
                 if ($isService) {
-                $details['Duração (duration)'] = $product->duration
+                $details['Duração'] = $product->duration
                 ? $product->duration . ' minutos'
                 : 'Não informada';
-                $details['Local de atendimento (localAtendimento)'] = $product->localAtendimento;
+                $details['Local de atendimento'] = $product->localAtendimento;
                 } else {
-                $details['Estoque (stock)'] = $product->stock;
-                $details['Peso (peso)'] = $product->peso !== null ? $product->peso . ' kg' : 'Não informado';
-                $details['Largura (width)'] = $product->width !== null ? $product->width . ' cm' : 'Não informada';
-                $details['Altura (height)'] = $product->height !== null ? $product->height . ' cm' : 'Não informada';
-                $details['Comprimento (length)'] = $product->length !== null ? $product->length . ' cm' : 'Não informado';
+                $details['Estoque'] = $product->stock;
+                $details['Peso'] = $product->peso !== null ? $product->peso . ' kg' : 'Não informado';
+                $details['Largura'] = $product->width !== null ? $product->width . ' cm' : 'Não informada';
+                $details['Altura'] = $product->height !== null ? $product->height . ' cm' : 'Não informada';
+                $details['Comprimento'] = $product->length !== null ? $product->length . ' cm' : 'Não informado';
                 }
                 @endphp
                 <div class="bg-white rounded-lg shadow overflow-hidden relative flex flex-col justify-between">

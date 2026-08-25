@@ -96,144 +96,144 @@
                     {{-- CAMPOS ESPECÍFICOS DO PRODUTO --}}
                     <div id="product-fields" data-type-fields="product" class="{{ $isProduct ? '' : 'hidden' }}">
 
-                    {{-- Categoria e Estoque --}}
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-6">
+                        {{-- Categoria e Estoque --}}
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-6">
 
-                        {{-- Categoria --}}
-                        <div>
-                            <x-input-label for="category_id" value="Categoria" class="font-bold mb-2" />
+                            {{-- Categoria --}}
+                            <div>
+                                <x-input-label for="category_id" value="Categoria" class="font-bold mb-2" />
 
-                            <select
-                                id="category_id"
-                                name="category_id"
-                                required
-                                class="block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white">
+                                <select
+                                    id="category_id"
+                                    name="category_id"
+                                    required
+                                    class="block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white">
 
-                                <option value="">
-                                    Selecione a categoria
-                                </option>
+                                    <option value="">
+                                        Selecione a categoria
+                                    </option>
 
-                                @foreach ($categories as $category)
-                                <option value="{{ $category->id }}" {{ old('category_id') == $category->id ? 'selected' : '' }}>
-                                    {{ $category->nome }}
-                                </option>
-                                @endforeach
+                                    @foreach ($productCategories as $category)
+                                    <option value="{{ $category->id }}" {{ old('category_id') == $category->id ? 'selected' : '' }}>
+                                        {{ $category->nome }}
+                                    </option>
+                                    @endforeach
 
-                            </select>
+                                </select>
+                            </div>
+
+                            {{-- Estoque --}}
+                            <div>
+                                <x-input-label for="stock" value="Estoque" class="font-bold mb-2" />
+
+                                <x-text-input
+                                    id="stock"
+                                    name="stock"
+                                    type="number"
+                                    min="0"
+                                    required
+                                    class="block w-full"
+                                    :value="old('stock', 0)" />
+                            </div>
+
                         </div>
 
-                        {{-- Estoque --}}
-                        <div>
-                            <x-input-label for="stock" value="Estoque" class="font-bold mb-2" />
+                        {{-- Dimensões do produto --}}
+                        <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mt-6">
 
-                            <x-text-input
-                                id="stock"
-                                name="stock"
-                                type="number"
-                                min="0"
-                                required
-                                class="block w-full"
-                                :value="old('stock', 0)" />
+                            @foreach ([
+                            'peso' => 'Peso (kg)',
+                            'width' => 'Largura (cm)',
+                            'height' => 'Altura (cm)',
+                            'length' => 'Comprimento (cm)'
+                            ] as $field => $label)
+
+                            <div>
+                                <x-input-label for="{{ $field }}" value="{{ $label }}" class="font-bold mb-2" />
+
+                                <x-text-input
+                                    id="{{ $field }}"
+                                    name="{{ $field }}"
+                                    type="number"
+                                    step="0.001"
+                                    min="0"
+                                    class="block w-full"
+                                    :value="old($field)" />
+                            </div>
+
+                            @endforeach
+
                         </div>
-
-                    </div>
-
-                    {{-- Dimensões do produto --}}
-                    <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mt-6">
-
-                        @foreach ([
-                        'peso' => 'Peso (kg)',
-                        'width' => 'Largura (cm)',
-                        'height' => 'Altura (cm)',
-                        'length' => 'Comprimento (cm)'
-                        ] as $field => $label)
-
-                        <div>
-                            <x-input-label for="{{ $field }}" value="{{ $label }}" class="font-bold mb-2" />
-
-                            <x-text-input
-                                id="{{ $field }}"
-                                name="{{ $field }}"
-                                type="number"
-                                step="0.001"
-                                min="0"
-                                class="block w-full"
-                                :value="old($field)" />
-                        </div>
-
-                        @endforeach
-
-                    </div>
 
                     </div>
 
                     {{-- CAMPOS ESPECÍFICOS DO SERVIÇO --}}
                     <div id="service-fields" data-type-fields="service" class="{{ $isProduct ? 'hidden' : '' }}">
 
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-6">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-6">
 
-                        {{-- Categoria --}}
-                        <div>
-                            <x-input-label for="category_id" value="Categoria" class="font-bold mb-2" />
+                            {{-- Categoria --}}
+                            <div>
+                                <x-input-label for="category_id" value="Categoria" class="font-bold mb-2" />
+
+                                <select
+                                    id="category_id"
+                                    name="category_id"
+                                    required
+                                    class="block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white">
+
+                                    <option value="">
+                                        Selecione a categoria
+                                    </option>
+
+                                    @foreach ($serviceCategories as $category)
+                                    <option value="{{ $category->id }}" {{ old('category_id') == $category->id ? 'selected' : '' }}>
+                                        {{ $category->nome }}
+                                    </option>
+                                    @endforeach
+
+                                </select>
+                            </div>
+
+                            {{-- Duração --}}
+                            <div>
+                                <x-input-label for="duration" value="Duração (minutos)" class="font-bold mb-2" />
+
+                                <x-text-input
+                                    id="duration"
+                                    name="duration"
+                                    type="number"
+                                    min="1"
+                                    class="block w-full"
+                                    :value="old('duration')" />
+                            </div>
+
+                        </div>
+
+                        {{-- Local de Atendimento --}}
+                        <div class="mt-6">
+                            <x-input-label for="localAtendimento" value="Local de atendimento" class="font-bold mb-2" />
 
                             <select
-                                id="category_id"
-                                name="category_id"
+                                id="localAtendimento"
+                                name="localAtendimento"
                                 required
-                                class="block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white">
+                                class="block w-full md:w-1/2 rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white">
 
-                                <option value="">
-                                    Selecione a categoria
+                                @foreach ([
+                                'presencial' => 'Presencial',
+                                'online' => 'Online',
+                                'ambos' => 'Presencial e online'
+                                ] as $value => $label)
+
+                                <option value="{{ $value }}" {{ old('localAtendimento') === $value ? 'selected' : '' }}>
+                                    {{ $label }}
                                 </option>
 
-                                @foreach ($categories as $category)
-                                <option value="{{ $category->id }}" {{ old('category_id') == $category->id ? 'selected' : '' }}>
-                                    {{ $category->nome }}
-                                </option>
                                 @endforeach
 
                             </select>
                         </div>
-
-                        {{-- Duração --}}
-                        <div>
-                            <x-input-label for="duration" value="Duração (minutos)" class="font-bold mb-2" />
-
-                            <x-text-input
-                                id="duration"
-                                name="duration"
-                                type="number"
-                                min="1"
-                                class="block w-full"
-                                :value="old('duration')" />
-                        </div>
-
-                    </div>
-
-                    {{-- Local de Atendimento --}}
-                    <div class="mt-6">
-                        <x-input-label for="localAtendimento" value="Local de atendimento" class="font-bold mb-2" />
-
-                        <select
-                            id="localAtendimento"
-                            name="localAtendimento"
-                            required
-                            class="block w-full md:w-1/2 rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white">
-
-                            @foreach ([
-                            'presencial' => 'Presencial',
-                            'online' => 'Online',
-                            'ambos' => 'Presencial e online'
-                            ] as $value => $label)
-
-                            <option value="{{ $value }}" {{ old('localAtendimento') === $value ? 'selected' : '' }}>
-                                {{ $label }}
-                            </option>
-
-                            @endforeach
-
-                        </select>
-                    </div>
 
                     </div>
 
