@@ -5,10 +5,12 @@ namespace App\Http\Controllers;
 use App\Models\CartItem;
 use App\Models\Order;
 use App\Models\OrderItem;
+use App\Models\Product;
 use App\Models\Service;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 class CheckoutController extends Controller
 {
@@ -55,6 +57,20 @@ class CheckoutController extends Controller
                     continue;
                 }
 
+                if ($realItem instanceof Product) {
+                    $realItem = Product::whereKey($realItem->id)
+                        ->lockForUpdate()
+                        ->firstOrFail();
+
+                    if ($realItem->stock < $item->quantity) {
+                        throw ValidationException::withMessages([
+                            'stock' => "Estoque insuficiente para o produto {$realItem->name}.",
+                        ]);
+                    }
+
+                    $realItem->decrement('stock', $item->quantity);
+                }
+
                 $unitPrice = $realItem->has_active_coupon
                     ? $realItem->final_price
                     : $realItem->price;
@@ -63,7 +79,7 @@ class CheckoutController extends Controller
                     'order_id'        => $order->id,
                     'product_id'      => $realItem instanceof Service ? null : $realItem->id,
                     'service_id'      => $realItem instanceof Service ? $realItem->id : null,
-                    'seller_id'       => $realItem->seller_id,
+                    'seller_id'       => $realItem->seller->user_id,
                     'quantity'        => $item->quantity,
                     'unit_price'      => $unitPrice,
                     'status_delivery' => 'processing',
