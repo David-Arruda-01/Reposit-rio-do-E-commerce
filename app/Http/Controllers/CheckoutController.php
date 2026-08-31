@@ -39,12 +39,14 @@ class CheckoutController extends Controller
         // Usamos Transaction para garantir integridade dos dados
         DB::transaction(function () use ($request, $cartItems, $total) {
 
+            $status = 'nao_pago';
+
             // 1. Cria o pedido
             $order = Order::create([
                 'user_id'        => Auth::id(),
                 'total_amount'   => $total,
                 'payment_method' => $request->payment_method,
-                'status'         => 'pago',
+                'status'         => $status,
             ]);
 
             // 2. Registra os itens com o seller_id do vendedor
