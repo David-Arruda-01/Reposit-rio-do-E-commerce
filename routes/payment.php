@@ -4,7 +4,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\PaymentController;
 
 Route::middleware('auth')->group(function () {
-
+    /*Rota que vai para o checkout do Mercado Pago*/
     Route::get(
         '/pagamento/mercadopago/{order}',
         [PaymentController::class, 'checkout']

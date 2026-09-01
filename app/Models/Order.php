@@ -7,16 +7,17 @@ use Illuminate\Database\Eloquent\Model;
 class Order extends Model
 {
     protected $fillable = [
-        'user_id', 
+        'user_id',
         'total_amount',
-        'total_amount', 
-        'payment_method', 
+        'payment_method',
+        'mercado_pago_payment_id',
         'status',
         'shipped_at',
-        'estimated_delivery_at'
+        'estimated_delivery_at',
     ];
 
     protected $casts = [
+        'total_amount' => 'decimal:2',
         'shipped_at' => 'datetime',
         'estimated_delivery_at' => 'date',
     ];
