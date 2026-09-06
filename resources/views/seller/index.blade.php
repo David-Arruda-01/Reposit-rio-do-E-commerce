@@ -205,7 +205,9 @@
                                             <span class="font-bold text-red-600 dark:text-red-400 text-xs">
                                                 Produto esgotado (renovar estoque)
                                             </span>
-                </div>
+                                            </div>
+
+                                        @endif
 
                 </td>
 
@@ -233,9 +235,6 @@
                     </div>
 
 
-
-
-                    @endif
 
 
                     @if ($item->status_coupon === 'Y')

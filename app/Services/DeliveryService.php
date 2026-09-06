@@ -19,13 +19,13 @@ class DeliveryService
 
     public function getSellerDeliveries(): LengthAwarePaginator
     {
-        $perPage = config('Delivery.per_page', 10);
+        $perPage = config('delivery.per_page', 10);
 
         return OrderItem::with([
-                'order.user',
-                'product',
-                'itemable',
-            ])
+            'order.user',
+            'product',
+            'itemable',
+        ])
             ->where('seller_id', Auth::id())
             ->latest()
             ->paginate(

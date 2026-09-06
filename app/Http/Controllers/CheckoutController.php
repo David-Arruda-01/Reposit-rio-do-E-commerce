@@ -36,8 +36,10 @@ class CheckoutController extends Controller
             return ($realItem->has_active_coupon ? $realItem->final_price : $realItem->price) * $item->quantity;
         });
 
+        $orderId = null;
+
         // Usamos Transaction para garantir integridade dos dados
-        DB::transaction(function () use ($request, $cartItems, $total) {
+        DB::transaction(function () use ($request, $cartItems, $total, &$orderId) {
 
             $status = 'nao_pago';
 
@@ -48,6 +50,8 @@ class CheckoutController extends Controller
                 'payment_method' => $request->payment_method,
                 'status'         => $status,
             ]);
+
+            $orderId = $order->id;
 
             // 2. Registra os itens com o seller_id do vendedor
             foreach ($cartItems as $item) {
@@ -94,8 +98,8 @@ class CheckoutController extends Controller
             CartItem::where('user_id', Auth::id())->delete();
         });
 
-        // Redireciona direto para a página de Meus Pedidos
-        return redirect()->route('orders.index')->with('success', 'Pagamento confirmado! Seu pedido foi concluído com sucesso.');
+        // Redireciona para o checkout do Mercado Pago
+        return redirect()->route('mercadopago.checkout', $orderId)->with('success', 'Pedido criado! Redirecionando para pagamento...');
     }
 
     public function updateStatus(Request $request, OrderItem $orderItem)

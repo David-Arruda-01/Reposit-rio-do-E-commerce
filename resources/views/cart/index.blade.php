@@ -19,12 +19,8 @@
                 <div class="text-center py-8 text-gray-500 dark:text-gray-400">
                     Seu carrinho está vazio no momento.
                     <div class="mt-4">
-                        <a
-                            href="{{ route('mercadopago.checkout', $order->id) }}"
-                            class="px-6 py-3 bg-blue-600 text-white rounded-lg">
-
-                            Pagar com Mercado Pago
-
+                        <a href="{{ route('dashboard') }}" class="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition">
+                            Ver Vitrine
                         </a>
 
                     </div>
