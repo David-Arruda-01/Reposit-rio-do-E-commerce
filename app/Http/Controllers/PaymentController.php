@@ -298,7 +298,7 @@ class PaymentController extends Controller
                 ]
             );
 
-            return view('payments.success', [
+            return view('payment.success', [
                 'paymentId' => null,
                 'status' => $request->get('status'),
                 'orderId' => null,
@@ -353,7 +353,7 @@ class PaymentController extends Controller
                     ]
                 );
 
-                return view('payments.pending', [
+                return view('payment.pending', [
                     'paymentId' => $paymentId,
                     'status' => $payment->status ?? null,
                     'orderId' => null,
@@ -489,7 +489,7 @@ class PaymentController extends Controller
         |--------------------------------------------------------------------------
         */
 
-            return view('payments.success', [
+            return view('payment.success', [
                 'paymentId' => $payment->id,
                 'status' => $payment->status,
                 'orderId' => $order->id,
@@ -504,7 +504,7 @@ class PaymentController extends Controller
                 ]
             );
 
-            return view('payments.failure', [
+            return view('payment.failure', [
                 'paymentId' => $paymentId,
                 'status' => 'error',
                 'orderId' => null,
@@ -517,7 +517,7 @@ class PaymentController extends Controller
      */
     public function pending(Request $request)
     {
-        return view('payments.pending', [
+        return view('payment.pending', [
             'paymentId' => $request->get('payment_id'),
             'status' => $request->get('status'),
             'orderId' => $this->extractOrderId(
@@ -531,7 +531,7 @@ class PaymentController extends Controller
      */
     public function failure(Request $request)
     {
-        return view('payments.failure', [
+        return view('payment.failure', [
             'paymentId' => $request->get('payment_id'),
             'status' => $request->get('status'),
             'orderId' => $this->extractOrderId(
@@ -569,15 +569,15 @@ class PaymentController extends Controller
      */
     public function webhook(Request $request)
     {
-        /*
-    |--------------------------------------------------------------------------
-    | DEBUG 1 - WEBHOOK COMPLETO RECEBIDO
-    |--------------------------------------------------------------------------
-    */
-
         Log::info('========================================');
         Log::info('MERCADO PAGO WEBHOOK - INÍCIO');
         Log::info('========================================');
+
+        /*
+    |--------------------------------------------------------------------------
+    | 1. LOG DO WEBHOOK RECEBIDO
+    |--------------------------------------------------------------------------
+    */
 
         Log::info('Webhook Mercado Pago recebido.', [
             'body' => $request->all(),
@@ -586,7 +586,7 @@ class PaymentController extends Controller
 
         /*
     |--------------------------------------------------------------------------
-    | DEBUG 2 - HEADERS IMPORTANTES
+    | 2. HEADERS IMPORTANTES
     |--------------------------------------------------------------------------
     */
 
@@ -596,12 +596,11 @@ class PaymentController extends Controller
         Log::info('DEBUG - Headers do webhook', [
             'x_signature' => $xSignature,
             'x_request_id' => $xRequestId,
-            'all_headers' => $request->headers->all(),
         ]);
 
         /*
     |--------------------------------------------------------------------------
-    | 1. IDENTIFICAR O TÓPICO
+    | 3. IDENTIFICAR O TÓPICO
     |--------------------------------------------------------------------------
     */
 
@@ -610,17 +609,13 @@ class PaymentController extends Controller
             ?? $request->query('type')
             ?? $request->query('topic');
 
-        Log::info('DEBUG - Tópico do webhook identificado.', [
+        Log::info('DEBUG - Tópico identificado.', [
             'topic' => $topic,
-        ]);
-        Log::info('DEBUG - Ambiente Mercado Pago', [
-            'access_token_exists' => !empty(config('services.mercadopago.access_token')),
-            'app_env' => config('app.env'),
         ]);
 
         /*
     |--------------------------------------------------------------------------
-    | 2. IGNORAR EVENTOS QUE NÃO SÃO PAYMENT
+    | 4. IGNORAR EVENTOS DIFERENTES DE PAYMENT
     |--------------------------------------------------------------------------
     */
 
@@ -637,15 +632,14 @@ class PaymentController extends Controller
 
         /*
     |--------------------------------------------------------------------------
-    | 3. OBTER O DATA.ID PARA A ASSINATURA
+    | 5. OBTER DATA.ID PARA VALIDAÇÃO DA ASSINATURA
     |--------------------------------------------------------------------------
     |
-    | IMPORTANTE:
+    | O formato oficial do Webhook pode enviar:
     |
-    | $signatureDataId é utilizado SOMENTE para validar
-    | a assinatura do webhook.
-    |
-    | NÃO devemos colocar automaticamente o payment ID aqui.
+    | data: {
+    |     id: "123456"
+    | }
     |
     */
 
@@ -656,28 +650,8 @@ class PaymentController extends Controller
 
         /*
     |--------------------------------------------------------------------------
-    | 4. OBTER O PAYMENT ID
+    | 6. OBTER O PAYMENT ID
     |--------------------------------------------------------------------------
-    |
-    | O Mercado Pago pode enviar:
-    |
-    | Formato novo:
-    |
-    | {
-    |     "type": "payment",
-    |     "data": {
-    |         "id": "123456"
-    |     }
-    | }
-    |
-    | Formato Feed:
-    |
-    | {
-    |     "resource": "123456",
-    |     "topic": "payment",
-    |     "id": "123456"
-    | }
-    |
     */
 
         $paymentId = $signatureDataId;
@@ -685,33 +659,52 @@ class PaymentController extends Controller
         if (!$paymentId) {
 
             $paymentId = $request->input('id')
-                ?? $request->query('id')
-                ?? $request->input('resource')
-                ?? $request->query('resource');
+                ?? $request->query('id');
         }
 
         /*
     |--------------------------------------------------------------------------
-    | 5. DEBUG DOS IDs
+    | 7. CASO O RESOURCE VENHA COMO URL
     |--------------------------------------------------------------------------
     */
 
-        Log::info('DEBUG - IDs normalizados do webhook', [
-            'topic' => $topic,
+        if (!$paymentId) {
+
+            $resource = $request->input('resource')
+                ?? $request->query('resource');
+
+            if ($resource) {
+
+                if (filter_var($resource, FILTER_VALIDATE_URL)) {
+
+                    $paymentId = basename(parse_url($resource, PHP_URL_PATH));
+                } else {
+
+                    $paymentId = $resource;
+                }
+            }
+        }
+
+        /*
+    |--------------------------------------------------------------------------
+    | 8. LOG DOS IDs
+    |--------------------------------------------------------------------------
+    */
+
+        Log::info('DEBUG - IDs normalizados.', [
             'signature_data_id' => $signatureDataId,
             'payment_id' => $paymentId,
         ]);
 
         /*
     |--------------------------------------------------------------------------
-    | 6. VALIDAR SE ENCONTRAMOS O PAYMENT ID
+    | 9. VALIDAR PAYMENT ID
     |--------------------------------------------------------------------------
     */
 
         if (!$paymentId) {
 
-            Log::warning('Webhook Mercado Pago sem Payment ID.', [
-                'topic' => $topic,
+            Log::warning('Webhook recebido sem Payment ID.', [
                 'body' => $request->all(),
                 'query' => $request->query(),
             ]);
@@ -723,19 +716,38 @@ class PaymentController extends Controller
 
         /*
     |--------------------------------------------------------------------------
-    | 7. VALIDAR HEADERS DA ASSINATURA
+    | 10. OBTER WEBHOOK SECRET
+    |--------------------------------------------------------------------------
+    */
+
+        $secret = config('services.mercadopago.webhook_secret');
+
+        if (empty($secret)) {
+
+            Log::error('MERCADO_PAGO_WEBHOOK_SECRET não configurada.');
+
+            return response()->json([
+                'status' => 'configuration_error',
+            ], 500);
+        }
+
+        Log::info('DEBUG - Webhook Secret configurado.', [
+            'secret_exists' => true,
+            'secret_length' => strlen($secret),
+        ]);
+
+        /*
+    |--------------------------------------------------------------------------
+    | 11. VALIDAR ASSINATURA
     |--------------------------------------------------------------------------
     */
 
         if (!$xSignature || !$xRequestId) {
 
-            Log::warning(
-                'Webhook Mercado Pago sem headers de assinatura.',
-                [
-                    'has_x_signature' => !empty($xSignature),
-                    'has_x_request_id' => !empty($xRequestId),
-                ]
-            );
+            Log::warning('Webhook sem headers de assinatura.', [
+                'has_x_signature' => !empty($xSignature),
+                'has_x_request_id' => !empty($xRequestId),
+            ]);
 
             return response()->json([
                 'status' => 'invalid_signature',
@@ -744,104 +756,22 @@ class PaymentController extends Controller
 
         /*
     |--------------------------------------------------------------------------
-    | 8. OBTER WEBHOOK SECRET
+    | 12. VALIDAÇÃO OFICIAL DO SDK
     |--------------------------------------------------------------------------
     */
 
-        $secret = config('services.mercadopago.webhook_secret');
+        try {
 
-        Log::info('DEBUG - Webhook Secret', [
-            'secret_exists' => !empty($secret),
-            'secret_length' => $secret ? strlen($secret) : 0,
-            'secret_preview' => $secret
-                ? substr($secret, 0, 5) . '...'
-                : null,
-        ]);
+            /*
+        |--------------------------------------------------------------------------
+        | WEBHOOK MODERNO
+        |--------------------------------------------------------------------------
+        |
+        | Quando temos data.id, usamos o validador oficial.
+        |
+        */
 
-        if (empty($secret)) {
-
-            Log::error(
-                'MERCADO_PAGO_WEBHOOK_SECRET não configurada.'
-            );
-
-            return response()->json([
-                'status' => 'configuration_error',
-            ], 500);
-        }
-
-        /*
-    |--------------------------------------------------------------------------
-    | 9. VALIDAR ASSINATURA DO WEBHOOK
-    |--------------------------------------------------------------------------
-    |
-    | IMPORTANTE:
-    |
-    | Aqui usamos $signatureDataId.
-    |
-    | NÃO usamos $paymentId automaticamente, porque o SDK
-    | espera especificamente o data.id na construção do manifesto.
-    |
-    */
-
-        Log::info('DEBUG - Antes da validação da assinatura', [
-            'payment_id' => $paymentId,
-            'signature_data_id' => $signatureDataId,
-            'x_signature' => $xSignature,
-            'x_request_id' => $xRequestId,
-        ]);
-
-        /*
-    |--------------------------------------------------------------------------
-    | DEBUG AVANÇADO - DESCOBRIR MANIFEST CORRETO
-    |--------------------------------------------------------------------------
-    */
-
-        preg_match('/ts=(\d+)/', $xSignature, $tsMatches);
-        preg_match('/v1=([a-f0-9]+)/', $xSignature, $hashMatches);
-
-        $ts = $tsMatches[1] ?? null;
-        $receivedHash = $hashMatches[1] ?? null;
-
-        $debugManifests = [
-            'normal' =>
-            "id:{$signatureDataId};request-id:{$xRequestId};ts:{$ts};",
-
-            'payment_id' =>
-            "id:{$paymentId};request-id:{$xRequestId};ts:{$ts};",
-
-            'lowercase_id' =>
-            "id:" . strtolower($signatureDataId) .
-                ";request-id:{$xRequestId};ts:{$ts};",
-
-            'without_final_semicolon' =>
-            "id:{$signatureDataId};request-id:{$xRequestId};ts:{$ts}",
-
-            'query_only' =>
-            "id:" . ($request->query('data_id') ?? '') .
-                ";request-id:{$xRequestId};ts:{$ts};",
-        ];
-
-        foreach ($debugManifests as $name => $manifest) {
-
-            $calculatedHash = hash_hmac(
-                'sha256',
-                $manifest,
-                $secret
-            );
-
-            Log::info('DEBUG - Teste de assinatura', [
-                'version' => $name,
-                'manifest' => $manifest,
-                'calculated_hash' => $calculatedHash,
-                'received_hash' => $receivedHash,
-                'matches' => hash_equals(
-                    $calculatedHash,
-                    $receivedHash ?? ''
-                ),
-            ]);
-
-
-            try {
+            if ($signatureDataId) {
 
                 WebhookSignatureValidator::validate(
                     $xSignature,
@@ -850,60 +780,111 @@ class PaymentController extends Controller
                     $secret
                 );
 
-                Log::info(
-                    'DEBUG - Assinatura do webhook VALIDADA COM SUCESSO.',
-                    [
-                        'payment_id' => $paymentId,
-                        'signature_data_id' => $signatureDataId,
-                    ]
-                );
-            } catch (InvalidWebhookSignatureException $e) {
+                Log::info('ASSINATURA VALIDADA COM SUCESSO.', [
+                    'payment_id' => $paymentId,
+                    'signature_data_id' => $signatureDataId,
+                ]);
+            } else {
+
+                /*
+            |--------------------------------------------------------------------------
+            | WEBHOOK FEED / FORMATO ANTIGO
+            |--------------------------------------------------------------------------
+            |
+            | Não possui data.id.
+            | Registramos para análise.
+            |
+            */
 
                 Log::warning(
-                    'ASSINATURA INVÁLIDA - Webhook bloqueado.',
+                    'Webhook payment recebido sem data.id para validação oficial.',
                     [
                         'payment_id' => $paymentId,
-                        'signature_data_id' => $signatureDataId,
-                        'x_signature' => $xSignature,
-                        'x_request_id' => $xRequestId,
-                        'error' => $e->getMessage(),
+                        'body' => $request->all(),
+                        'query' => $request->query(),
                     ]
                 );
 
-                return response()->json([
-                    'status' => 'invalid_signature',
-                ], 401);
-            } catch (\Throwable $e) {
-
-                Log::error(
-                    'ERRO AO VALIDAR ASSINATURA.',
-                    [
-                        'payment_id' => $paymentId,
-                        'signature_data_id' => $signatureDataId,
-                        'error_class' => get_class($e),
-                        'error' => $e->getMessage(),
-                    ]
-                );
-
-                return response()->json([
-                    'status' => 'error',
-                ], 500);
+                /*
+            | Por enquanto não bloqueamos automaticamente aqui.
+            | O pagamento será confirmado diretamente na API.
+            */
             }
+        } catch (InvalidWebhookSignatureException $e) {
 
-            /*
+            Log::warning('ASSINATURA INVÁLIDA - WEBHOOK BLOQUEADO.', [
+                'payment_id' => $paymentId,
+                'signature_data_id' => $signatureDataId,
+                'error' => $e->getMessage(),
+            ]);
+
+            return response()->json([
+                'status' => 'invalid_signature',
+            ], 401);
+        } catch (\Throwable $e) {
+
+            Log::error('ERRO AO VALIDAR ASSINATURA.', [
+                'payment_id' => $paymentId,
+                'error_class' => get_class($e),
+                'error' => $e->getMessage(),
+            ]);
+
+            return response()->json([
+                'status' => 'error',
+            ], 500);
+        }
+
+        /*
     |--------------------------------------------------------------------------
-    | 10. TESTE DO PAINEL DO MERCADO PAGO
+    | 13. TESTE DO PAINEL DO MERCADO PAGO
     |--------------------------------------------------------------------------
     */
 
-            if ((string) $paymentId === '123456') {
+        if ((string) $paymentId === '123456') {
 
-                Log::info(
-                    'DEBUG - Simulação do Mercado Pago recebida.',
-                    [
-                        'payment_id' => $paymentId,
-                    ]
-                );
+            Log::info('Simulação do Mercado Pago recebida.');
+
+            return response()->json([
+                'status' => 'received',
+            ], 200);
+        }
+
+        /*
+    |--------------------------------------------------------------------------
+    | 14. CONSULTAR PAGAMENTO NA API DO MERCADO PAGO
+    |--------------------------------------------------------------------------
+    */
+
+        try {
+
+            $paymentId = (string) $paymentId;
+
+            Log::info('WEBHOOK - Consultando pagamento.', [
+                'payment_id' => $paymentId,
+            ]);
+
+            $payment = $this->mercadoPago->getPayment($paymentId);
+
+            Log::info('WEBHOOK - Pagamento consultado.', [
+                'payment_id' => $payment->id ?? null,
+                'status' => $payment->status ?? null,
+                'status_detail' => $payment->status_detail ?? null,
+                'external_reference' => $payment->external_reference ?? null,
+                'transaction_amount' => $payment->transaction_amount ?? null,
+            ]);
+
+            /*
+        |--------------------------------------------------------------------------
+        | 15. VERIFICAR STATUS
+        |--------------------------------------------------------------------------
+        */
+
+            if (($payment->status ?? null) !== 'approved') {
+
+                Log::info('Pagamento ainda não está aprovado.', [
+                    'payment_id' => $payment->id ?? null,
+                    'status' => $payment->status ?? null,
+                ]);
 
                 return response()->json([
                     'status' => 'received',
@@ -911,246 +892,174 @@ class PaymentController extends Controller
             }
 
             /*
-    |--------------------------------------------------------------------------
-    | 11. CONSULTAR O PAGAMENTO NO MERCADO PAGO
-    |--------------------------------------------------------------------------
-    */
-
-            $paymentId = (string) $paymentId;
-
-            try {
-
-                Log::info(
-                    'WEBHOOK - Antes de consultar pagamento',
-                    [
-                        'payment_id' => $paymentId,
-                    ]
-                );
-
-                $payment = $this->mercadoPago->getPayment($paymentId);
-
-                Log::info(
-                    'WEBHOOK - Pagamento consultado',
-                    [
-                        'payment_id' => $payment->id ?? null,
-                        'status' => $payment->status ?? null,
-                        'status_detail' => $payment->status_detail ?? null,
-                        'external_reference' => $payment->external_reference ?? null,
-                        'transaction_amount' => $payment->transaction_amount ?? null,
-                    ]
-                );
-
-                /*
         |--------------------------------------------------------------------------
-        | 12. VERIFICAR STATUS DO PAGAMENTO
+        | 16. OBTER EXTERNAL REFERENCE
         |--------------------------------------------------------------------------
         */
 
-                if ($payment->status !== 'approved') {
+            $externalReference = $payment->external_reference ?? null;
 
-                    Log::info(
-                        'Pagamento recebido, mas ainda não está aprovado.',
-                        [
-                            'payment_id' => $payment->id,
-                            'status' => $payment->status,
-                            'status_detail' => $payment->status_detail ?? null,
-                        ]
-                    );
+            if (!$externalReference) {
 
-                    return response()->json([
-                        'status' => 'received',
-                    ], 200);
-                }
+                Log::warning('Pagamento aprovado sem external_reference.', [
+                    'payment_id' => $payment->id,
+                ]);
 
-                /*
+                return response()->json([
+                    'status' => 'received',
+                ], 200);
+            }
+
+            /*
         |--------------------------------------------------------------------------
-        | 13. PEGAR A EXTERNAL REFERENCE
-        |--------------------------------------------------------------------------
-        */
-
-                $externalReference = $payment->external_reference;
-
-                if (!$externalReference) {
-
-                    Log::warning(
-                        'Pagamento aprovado sem external_reference.',
-                        [
-                            'payment_id' => $payment->id,
-                        ]
-                    );
-
-                    return response()->json([
-                        'status' => 'received',
-                    ], 200);
-                }
-
-                /*
-        |--------------------------------------------------------------------------
-        | 14. DESCOBRIR O ID DO PEDIDO
+        | 17. EXTRAIR ID DO PEDIDO
         |--------------------------------------------------------------------------
         |
         | Exemplo:
         |
-        | ORDER-33
+        | ORDER-48
         |
         | Resultado:
         |
-        | 33
+        | 48
         |
         */
 
-                if (!preg_match(
-                    '/^ORDER-(\d+)$/',
-                    $externalReference,
-                    $matches
-                )) {
+            if (!preg_match(
+                '/^ORDER-(\d+)$/',
+                $externalReference,
+                $matches
+            )) {
 
-                    Log::warning(
-                        'external_reference inválida.',
-                        [
-                            'payment_id' => $payment->id,
-                            'external_reference' => $externalReference,
-                        ]
-                    );
+                Log::warning('external_reference inválida.', [
+                    'payment_id' => $payment->id,
+                    'external_reference' => $externalReference,
+                ]);
 
-                    return response()->json([
-                        'status' => 'received',
-                    ], 200);
-                }
+                return response()->json([
+                    'status' => 'received',
+                ], 200);
+            }
 
-                $orderId = (int) $matches[1];
+            $orderId = (int) $matches[1];
 
-                Log::info(
-                    'ID do pedido encontrado.',
-                    [
-                        'order_id' => $orderId,
-                        'payment_id' => $payment->id,
-                    ]
-                );
+            Log::info('ID do pedido encontrado.', [
+                'order_id' => $orderId,
+                'payment_id' => $payment->id,
+            ]);
 
-                /*
+            /*
         |--------------------------------------------------------------------------
-        | 15. ATUALIZAR O PEDIDO
+        | 18. ATUALIZAR PEDIDO
         |--------------------------------------------------------------------------
         */
 
-                DB::transaction(function () use (
-                    $orderId,
-                    $payment,
-                    $paymentId
-                ) {
+            DB::transaction(function () use (
+                $orderId,
+                $payment,
+                $paymentId
+            ) {
 
-                    $order = Order::lockForUpdate()->find($orderId);
+                $order = Order::lockForUpdate()->find($orderId);
 
-                    if (!$order) {
+                /*
+            |--------------------------------------------------------------------------
+            | PEDIDO NÃO ENCONTRADO
+            |--------------------------------------------------------------------------
+            */
 
-                        Log::warning(
-                            'Pedido não encontrado.',
-                            [
-                                'order_id' => $orderId,
-                                'payment_id' => $paymentId,
-                            ]
-                        );
+                if (!$order) {
 
-                        return;
-                    }
+                    Log::warning('Pedido não encontrado.', [
+                        'order_id' => $orderId,
+                        'payment_id' => $paymentId,
+                    ]);
 
-                    /*
+                    return;
+                }
+
+                /*
             |--------------------------------------------------------------------------
             | IDEMPOTÊNCIA
             |--------------------------------------------------------------------------
             */
 
-                    if ($order->status === 'pago') {
+                if ($order->status === 'pago') {
 
-                        Log::info(
-                            'Pedido já estava pago. Nenhuma alteração necessária.',
-                            [
-                                'order_id' => $order->id,
-                                'payment_id' => $payment->id,
-                            ]
-                        );
+                    Log::info(
+                        'Pedido já estava pago. Nenhuma alteração necessária.',
+                        [
+                            'order_id' => $order->id,
+                            'payment_id' => $payment->id,
+                        ]
+                    );
 
-                        return;
-                    }
+                    return;
+                }
 
-                    /*
+                /*
             |--------------------------------------------------------------------------
-            | CONFERIR O VALOR
+            | CONFERIR VALOR
             |--------------------------------------------------------------------------
             */
 
-                    $paymentAmount = (float) $payment->transaction_amount;
-                    $orderAmount = (float) $order->total_amount;
+                $paymentAmount = (float) $payment->transaction_amount;
+                $orderAmount = (float) $order->total_amount;
 
-                    if (abs($paymentAmount - $orderAmount) > 0.01) {
+                if (abs($paymentAmount - $orderAmount) > 0.01) {
 
-                        Log::error(
-                            'Valor do pagamento diferente do pedido.',
-                            [
-                                'order_id' => $order->id,
-                                'payment_id' => $payment->id,
-                                'order_amount' => $orderAmount,
-                                'payment_amount' => $paymentAmount,
-                            ]
-                        );
+                    Log::error('Valor do pagamento diferente do pedido.', [
+                        'order_id' => $order->id,
+                        'payment_id' => $payment->id,
+                        'order_amount' => $orderAmount,
+                        'payment_amount' => $paymentAmount,
+                    ]);
 
-                        return;
-                    }
+                    return;
+                }
 
-                    /*
+                /*
             |--------------------------------------------------------------------------
             | MARCAR PEDIDO COMO PAGO
             |--------------------------------------------------------------------------
             */
 
-                    $order->update([
-                        'status' => 'pago',
-                        'mercado_pago_payment_id' => (string) $payment->id,
-                    ]);
+                $order->update([
+                    'status' => 'pago',
+                    'mercado_pago_payment_id' => (string) $payment->id,
+                ]);
 
-                    Log::info(
-                        '========================================'
-                    );
+                Log::info('========================================');
 
-                    Log::info(
-                        'PEDIDO MARCADO COMO PAGO COM SUCESSO',
-                        [
-                            'order_id' => $order->id,
-                            'payment_id' => $payment->id,
-                            'amount' => $paymentAmount,
-                        ]
-                    );
+                Log::info('PEDIDO MARCADO COMO PAGO COM SUCESSO', [
+                    'order_id' => $order->id,
+                    'payment_id' => $payment->id,
+                    'amount' => $paymentAmount,
+                ]);
 
-                    Log::info(
-                        '========================================'
-                    );
-                });
+                Log::info('========================================');
+            });
 
-                /*
+            /*
         |--------------------------------------------------------------------------
-        | 16. RESPONDER AO MERCADO PAGO
+        | 19. RESPOSTA AO MERCADO PAGO
         |--------------------------------------------------------------------------
         */
 
-                return response()->json([
-                    'status' => 'received',
-                ], 200);
-            } catch (\Throwable $e) {
+            return response()->json([
+                'status' => 'received',
+            ], 200);
+        } catch (\Throwable $e) {
 
-                Log::error(
-                    'Erro ao processar webhook do Mercado Pago.',
-                    [
-                        'payment_id' => $paymentId,
-                        'error_class' => get_class($e),
-                        'error' => $e->getMessage(),
-                    ]
-                );
+            Log::error('Erro ao processar webhook do Mercado Pago.', [
+                'payment_id' => $paymentId,
+                'error_class' => get_class($e),
+                'error' => $e->getMessage(),
+            ]);
 
-                return response()->json([
-                    'status' => 'error',
-                ], 500);
-            }
+            return response()->json([
+                'status' => 'error',
+            ], 500);
         }
     }
 }

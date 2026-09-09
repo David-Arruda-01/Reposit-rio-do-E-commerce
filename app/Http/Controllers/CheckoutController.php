@@ -46,7 +46,7 @@ class CheckoutController extends Controller
             // 1. Cria o pedido
             $order = Order::create([
                 'user_id'        => Auth::id(),
-                'total_amount'   => $total,
+                'total_amount'   => round($total, 2),
                 'payment_method' => $request->payment_method,
                 'status'         => $status,
             ]);
@@ -81,11 +81,14 @@ class CheckoutController extends Controller
                     ? $realItem->final_price
                     : $realItem->price;
 
-                OrderItem::create([
+                $sellerUserId = $realItem->seller->user_id ??
+                    $realItem->user_id ?? Auth::id();
+
+                OrderItem::query()->create([
                     'order_id'        => $order->id,
                     'product_id'      => $realItem instanceof Service ? null : $realItem->id,
                     'service_id'      => $realItem instanceof Service ? $realItem->id : null,
-                    'seller_id'       => $realItem->seller->user_id,
+                    'seller_id'       => $sellerUserId,
                     'quantity'        => $item->quantity,
                     'unit_price'      => $unitPrice,
                     'status_delivery' => 'processing',

@@ -20,6 +20,7 @@ class Order extends Model
         'total_amount' => 'decimal:2',
         'shipped_at' => 'datetime',
         'estimated_delivery_at' => 'date',
+        'status' => 'string',
     ];
 
     // Relacionamento com o Comprador

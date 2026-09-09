@@ -27,7 +27,7 @@
                 </div>
                 @else
                 <div class="space-y-6">
-                    @foreach($cartItems as $item)
+                    @foreach($cartItems as $item)1
                     @php
                     $realItem = $item->itemable ?? $item->product;
                     @endphp
