@@ -1,4 +1,4 @@
-<x-app-layout>
+<x-guest-layout>
 
     <div class="max-w-3xl mx-auto py-12">
 
@@ -22,4 +22,4 @@
 
     </div>
 
-</x-app-layout>
+</x-guest-layout>

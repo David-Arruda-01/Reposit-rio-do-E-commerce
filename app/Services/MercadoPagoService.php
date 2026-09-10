@@ -65,4 +65,30 @@ class MercadoPagoService
     {
         return $this->paymentClient->get($paymentId);
     }
+
+    /**
+     * Cria um pagamento enviado pelo Checkout Bricks.
+     */
+    public function createPayment(array $data)
+    {
+        try {
+            $requestOptions = new RequestOptions();
+
+            $requestOptions->setCustomHeaders([
+                'X-Idempotency-Key: ' . Str::uuid(),
+            ]);
+
+            return $this->paymentClient->create(
+                $data,
+                $requestOptions
+            );
+        } catch (MPApiException $e) {
+            Log::error('Erro na API de pagamentos do Mercado Pago', [
+                'status' => $e->getApiResponse()->getStatusCode(),
+                'content' => $e->getApiResponse()->getContent(),
+            ]);
+
+            throw $e;
+        }
+    }
 }

@@ -21,253 +21,92 @@ class PaymentController extends Controller
     }
 
     /**
-     * Cria a preferência e envia o cliente
-     * para o Checkout Pro.
+     * Renderiza o Checkout Bricks para o pedido.
      */
     public function checkout(Order $order)
     {
-        /*
-         * Segurança:
-         * somente o dono do pedido pode pagar.
-         */
-        abort_unless(
-            $order->user_id === Auth::id(),
-            403
-        );
-        /*
-         * Não permite pagamento de pedido já pago.
-         */
+        abort_unless($order->user_id === Auth::id(), 403);
+
         if ($order->status === 'pago') {
-            return back()->with(
-                'error',
-                'Este pedido já foi pago.'
-            );
+            return back()->with('error', 'Este pedido já foi pago.');
         }
-        /*
-         * Carrega os itens do pedido.
-         */
-        $order->load([
-            'user',
-            'items.itemable',
-            'items.seller',
+        $order->load('user');
+
+        return view('payment.checkout', [
+            'order' => $order,
+            'publicKey' => config('services.mercadopago.public_key'),
+        ]);
+    }
+
+    /**
+     * Cria o pagamento enviado pelo Payment Brick.
+     */
+    public function processBrickPayment(Request $request, Order $order)
+    {
+        abort_unless($order->user_id === Auth::id(), 403);
+
+        if ($order->status === 'pago') {
+            return response()->json([
+                'message' => 'Este pedido já foi pago.',
+            ], 422);
+        }
+
+        $data = $request->validate([
+            'token' => ['nullable', 'string'],
+            'issuer_id' => ['nullable', 'string'],
+            'payment_method_id' => ['required', 'string'],
+            'installments' => ['required', 'integer', 'min:1'],
+            'payer.email' => ['required', 'email'],
         ]);
 
-        /*
-         * Não permite pagamento de pedido vazio.
-         */
-        if ($order->items->isEmpty()) {
-            return back()->with(
-                'error',
-                'Este pedido não possui itens.'
-            );
-        }
-
-        $items = [];
-
-        foreach ($order->items as $orderItem) {
-
-            /*
-             * itemable funciona para Product e Service.
-             */
-            $item = $orderItem->itemable;
-
-            if (!$item) {
-                Log::warning(
-                    'Item do pedido não encontrado.',
-                    [
-                        'order_item_id' => $orderItem->id,
-                    ]
-                );
-
-                continue;
-            }
-
-            /*
-             * Dados EXATOS da sua tabela order_items.
-             */
-            $quantity = (int) $orderItem->quantity;
-
-            $unitPrice = (float) $orderItem->unit_price;
-
-            /*
-             * Segurança contra valores inválidos.
-             */
-            if ($quantity <= 0 || $unitPrice < 0) {
-                continue;
-            }
-
-            $items[] = [
-                'id' => (string) $orderItem->itemable_id,
-
-                'title' => (string) $item->name,
-
-                'description' => (string) (
-                    $item->description ?? ''
-                ),
-
-                'quantity' => $quantity,
-
-                'currency_id' => 'BRL',
-
-                'unit_price' => round(
-                    $unitPrice,
-                    2
-                ),
-            ];
-        }
-
-        if (empty($items)) {
-            return back()->with(
-                'error',
-                'Não foi possível encontrar os produtos/serviços deste pedido.'
-            );
-        }
-
-
-        //Verificar se o access token está configurado
-
-
-        $accessToken = config('services.mercadopago.access_token');
-
-        Log::info('DEBUG - Mercado Pago Token Environment', [
-            'exists' => !empty($accessToken),
-            'prefix' => substr($accessToken ?? '', 0, 15),
-            'length' => strlen($accessToken ?? ''),
-        ]);
-        /*
-|--------------------------------------------------------------------------
-| URL DO WEBHOOK
-|--------------------------------------------------------------------------
-*/
-
-        $baseUrl = rtrim(config('app.url'), '/');
-
-        $successUrl = $baseUrl . '/pagamento/mercadopago/sucesso';
-        $failureUrl = $baseUrl . '/pagamento/mercadopago/falha';
-        $pendingUrl = $baseUrl . '/pagamento/mercadopago/pendente';
-        $notificationUrl = $baseUrl . '/api/mercadopago/webhook';
-
-        /*
-|--------------------------------------------------------------------------
-| DEBUG ANTES DE CRIAR A PREFERÊNCIA
-|--------------------------------------------------------------------------
-*/
-
-        Log::info('DEBUG - Criando preferência Mercado Pago', [
-            'order_id' => $order->id,
-            'notification_url' => $notificationUrl,
-            'external_reference' => 'ORDER-' . $order->id,
-        ]);
-
-
-        /*
-    |--------------------------------------------------------------------------
-    | DADOS DA PREFERÊNCIA
-    |--------------------------------------------------------------------------
-    */
-
-        $preferenceData = [
-            'items' => $items,
-
+        $paymentData = [
+            'transaction_amount' => round((float) $order->total_amount, 2),
+            'token' => $data['token'],
+            'description' => 'Pedido #' . $order->id,
+            'installments' => $data['installments'],
+            'payment_method_id' => $data['payment_method_id'],
             'payer' => [
-                'name' => $order->user->name,
-                'email' => $order->user->email,
+                'email' => $data['payer']['email'],
             ],
-
-            /*
-     * Referência para identificar o pedido
-     * quando o pagamento voltar pelo webhook.
-     */
             'external_reference' => 'ORDER-' . $order->id,
-
-            /*
-     * URL pública que receberá o webhook.
-     */
-            'notification_url' => $notificationUrl,
-
-            /*
-     * Informação adicional do pedido.
-     */
-            'metadata' => [
-                'order_id' => $order->id,
-            ],
-
-            /*
-     * URLs para onde o comprador será redirecionado.
-     */
-            'back_urls' => [
-                'success' => $successUrl,
-                'failure' => $failureUrl,
-                'pending' => $pendingUrl,
-            ],
-
-            /*
-     * Retorna automaticamente após pagamento aprovado.
-     */
-            'auto_return' => 'approved',
+            'notification_url' => rtrim(config('app.url'), '/') . route(
+                'mercadopago.webhook',
+                [],
+                false
+            ),
         ];
 
+        if (empty($paymentData['token'])) {
+            unset($paymentData['token']);
+        }
 
-        /*
-|--------------------------------------------------------------------------
-| DEBUG - CONFIRMA EXATAMENTE O QUE SERÁ ENVIADO
-|--------------------------------------------------------------------------
-*/
-
-        Log::info('DEBUG - URLs FINAIS enviadas ao Mercado Pago', [
-            'order_id' => $order->id,
-            'app_url' => config('app.url'),
-            'success_url' => $successUrl,
-            'failure_url' => $failureUrl,
-            'pending_url' => $pendingUrl,
-            'notification_url' => $notificationUrl,
-            'preference_data' => $preferenceData,
-        ]);
+        if (!empty($data['issuer_id'])) {
+            $paymentData['issuer_id'] = $data['issuer_id'];
+        }
 
         try {
+            $payment = $this->mercadoPago->createPayment($paymentData);
 
-            $preference = $this->mercadoPago
-                ->createPreference($preferenceData);
-
-            Log::info('DEBUG - Preferência criada - dados retornados', [
+            Log::info('Pagamento criado pelo Checkout Bricks', [
                 'order_id' => $order->id,
-                'preference_id' => $preference->id ?? null,
-                'init_point' => $preference->init_point ?? null,
-                'sandbox_init_point' => $preference->sandbox_init_point ?? null,
-                'external_reference' => $preference->external_reference ?? null,
-                'notification_url' => $preference->notification_url ?? null,
-                'auto_return' => $preference->auto_return ?? null,
+                'payment_id' => $payment->id ?? null,
+                'status' => $payment->status ?? null,
             ]);
 
-            /*
-             * Redireciona para o Checkout Pro.
-             */
-            $mode = config('services.mercadopago.mode');
-
-            $checkoutUrl = $mode === 'sandbox'
-                ? $preference->sandbox_init_point
-                : $preference->init_point;
-
-            Log::info('DEBUG - Redirecionando para Checkout Mercado Pago', [
-                'mode' => $mode,
-                'checkout_url' => $checkoutUrl,
+            return response()->json([
+                'id' => $payment->id ?? null,
+                'status' => $payment->status ?? null,
+                'status_detail' => $payment->status_detail ?? null,
             ]);
-
-            return redirect()->away($checkoutUrl);
         } catch (\Throwable $e) {
+            Log::error('Erro ao criar pagamento pelo Checkout Bricks', [
+                'order_id' => $order->id,
+                'error' => $e->getMessage(),
+            ]);
 
-            Log::error(
-                'Erro ao criar preferência Mercado Pago.',
-                [
-                    'order_id' => $order->id,
-                    'error' => $e->getMessage(),
-                ]
-            );
-
-            return back()->with(
-                'error',
-                'Não foi possível iniciar o pagamento.'
-            );
+            return response()->json([
+                'message' => 'Não foi possível processar o pagamento.',
+            ], 422);
         }
     }
 
@@ -298,10 +137,12 @@ class PaymentController extends Controller
                 ]
             );
 
-            return view('payment.success', [
+            return view('payment.failure', [
                 'paymentId' => null,
-                'status' => $request->get('status'),
-                'orderId' => null,
+                'status' => 'missing_payment_id',
+                'orderId' => $this->extractOrderId(
+                    $request->get('external_reference')
+                ),
             ]);
         }
 
@@ -343,19 +184,29 @@ class PaymentController extends Controller
         |--------------------------------------------------------------------------
         */
 
-            if (($payment->status ?? null) !== 'approved') {
+            $paymentStatus = $payment->status ?? null;
+
+            if ($paymentStatus !== 'approved') {
 
                 Log::warning(
                     'SUCCESS - Pagamento ainda não está aprovado.',
                     [
                         'payment_id' => $paymentId,
-                        'status' => $payment->status ?? null,
+                        'status' => $paymentStatus,
                     ]
                 );
 
-                return view('payment.pending', [
+                $view = in_array($paymentStatus, [
+                    'pending',
+                    'in_process',
+                    'authorized',
+                ], true)
+                    ? 'payment.pending'
+                    : 'payment.failure';
+
+                return view($view, [
                     'paymentId' => $paymentId,
-                    'status' => $payment->status ?? null,
+                    'status' => $paymentStatus,
                     'orderId' => null,
                 ]);
             }
@@ -403,25 +254,6 @@ class PaymentController extends Controller
                 );
 
                 abort(404, 'Pedido não encontrado.');
-            }
-
-            /*
-        |--------------------------------------------------------------------------
-        | SEGURANÇA
-        |--------------------------------------------------------------------------
-        */
-
-            if ($order->user_id !== Auth::id()) {
-
-                Log::warning(
-                    'SUCCESS - Usuário tentou acessar pedido de outro usuário.',
-                    [
-                        'order_id' => $order->id,
-                        'user_id' => Auth::id(),
-                    ]
-                );
-
-                abort(403);
             }
 
             /*
@@ -589,6 +421,12 @@ class PaymentController extends Controller
     | 2. HEADERS IMPORTANTES
     |--------------------------------------------------------------------------
     */
+        Log::info('DEBUG - CONTEÚDO REAL DA REQUISIÇÃO', [
+            'raw_content' => $request->getContent(),
+            'all' => $request->all(),
+            'json' => $request->json()->all(),
+            'content_type' => $request->header('Content-Type'),
+        ]);
 
         $xSignature = $request->header('x-signature');
         $xRequestId = $request->header('x-request-id');
@@ -604,6 +442,7 @@ class PaymentController extends Controller
     |--------------------------------------------------------------------------
     */
 
+
         $topic = $request->input('type')
             ?? $request->input('topic')
             ?? $request->query('type')
@@ -611,6 +450,8 @@ class PaymentController extends Controller
 
         Log::info('DEBUG - Tópico identificado.', [
             'topic' => $topic,
+            'live_mode' => $request->input('live_mode'),
+            'configured_mode' => config('services.mercadopago.mode'),
         ]);
 
         /*
@@ -869,6 +710,7 @@ class PaymentController extends Controller
                 'payment_id' => $payment->id ?? null,
                 'status' => $payment->status ?? null,
                 'status_detail' => $payment->status_detail ?? null,
+                'live_mode' => $payment->live_mode ?? null,
                 'external_reference' => $payment->external_reference ?? null,
                 'transaction_amount' => $payment->transaction_amount ?? null,
             ]);
