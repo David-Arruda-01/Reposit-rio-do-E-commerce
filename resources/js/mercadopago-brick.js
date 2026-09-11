@@ -1,6 +1,7 @@
 import { loadMercadoPago } from '@mercadopago/sdk-js';
 
-const config = window.mercadoPagoBrickConfig;
+const container = document.getElementById('paymentBrick_container');
+const config = JSON.parse(container.dataset.config);
 const errorElement = document.getElementById('paymentBrick_error');
 
 const showError = (message) => {
