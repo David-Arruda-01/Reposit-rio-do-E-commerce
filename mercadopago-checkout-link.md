@@ -18,21 +18,22 @@ App\Models\Order::where('status', 'nao_pago')->get();
 Id do pedido:
 
 $order = Illuminate\Database\Eloquent\Collection {#8182
-all: [
-App\Models\Order {#8185
-id: 7,
-user_id: 3,
-total_amount: "19.99",
-payment_method: "pix",
-mercado_pago_payment_id: null,
-status: "nao_pago",
-shipped_at: null,
-estimated_delivery_at: null,
-created_at: "2026-08-30 17:13:00",
-updated_at: "2026-08-30 17:13:00",
-},
-],
+    all:[
+        App\Models\Order {#8185
+            id: 7,
+            user_id: 3,
+            total_amount: "19.99",
+            payment_method: "pix",
+            mercado_pago_payment_id: null,
+            status: "nao_pago",
+            shipped_at: null,
+            estimated_delivery_at: null,
+            created_at: "2026-08-30 17:13:00",
+            updated_at: "2026-08-30 17:13:00",
+        },
+    ],
 }
+
 
 Comando que busca os items de um pedido: id do pedido é 7
 
