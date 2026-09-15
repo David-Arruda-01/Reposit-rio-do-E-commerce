@@ -14,6 +14,21 @@ class Seller extends Model
         'name',
     ];
 
+    protected $hidden = [
+        'mercado_pago_access_token',
+        'mercado_pago_refresh_token',
+    ];
+
+    protected function casts(): array
+    {
+        return [
+            'mercado_pago_access_token' => 'encrypted',
+            'mercado_pago_refresh_token' => 'encrypted',
+            'mercado_pago_token_expires_at' => 'datetime',
+            'mercado_pago_connected_at' => 'datetime',
+        ];
+    }
+
     public function user()
     {
         return $this->belongsTo(User::class);

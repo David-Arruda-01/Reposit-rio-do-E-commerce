@@ -18,6 +18,19 @@ return [
         'public_key' => env('MERCADO_PAGO_PUBLIC_KEY'),
         'access_token' => env('MERCADO_PAGO_ACCESS_TOKEN'),
         'webhook_secret' => env('MERCADO_PAGO_WEBHOOK_SECRET'),
+        'client_id' => env('MERCADO_PAGO_CLIENT_ID'),
+        'client_secret' => env('MERCADO_PAGO_CLIENT_SECRET'),
+        'oauth_use_pkce' => env('MERCADO_PAGO_OAUTH_USE_PKCE', true),
+        'oauth_redirect_uri' => env('MERCADO_PAGO_OAUTH_REDIRECT_URI'),
+        'oauth_success_redirect_url' => env('MERCADO_PAGO_OAUTH_SUCCESS_REDIRECT_URL', env('APP_URL')),
+        'oauth_authorization_url' => env(
+            'MERCADO_PAGO_OAUTH_AUTHORIZATION_URL',
+            'https://auth.mercadopago.com/authorization'
+        ),
+        'oauth_token_url' => env(
+            'MERCADO_PAGO_OAUTH_TOKEN_URL',
+            'https://api.mercadopago.com/oauth/token'
+        ),
     ],
 
     'postmark' => [

@@ -63,3 +63,30 @@ Endpoint do webhook que recebe as notificacoes de pagamento:
 
 
 php artisan optimize:clear
+
+## Conexao OAuth dos vendedores
+
+Para que um vendedor receba os pagamentos da propria conta Mercado Pago, crie uma aplicacao no painel de desenvolvedores do Mercado Pago e configure o redirect URI exatamente como:
+
+`https://seu-dominio.com/seller/mercado-pago/callback`
+
+Adicione ao `.env` da aplicacao:
+
+```env
+MERCADO_PAGO_CLIENT_ID=seu_client_id
+MERCADO_PAGO_CLIENT_SECRET=seu_client_secret
+MERCADO_PAGO_OAUTH_REDIRECT_URI=https://seu-dominio.com/seller/mercado-pago/callback
+```
+
+O vendedor autenticado acessa a area de vendedor e seleciona **Conectar Mercado Pago**. Depois da autorizacao, a aplicacao troca o `code` por tokens OAuth e armazena os tokens criptografados no registro do vendedor.
+
+Antes de usar o fluxo, aplique a migration:
+
+```bash
+php artisan migrate
+php artisan optimize:clear
+```
+
+Em ambiente local com ngrok, o redirect URI deve usar a URL publica atual do tunel, por exemplo:
+
+`https://seu-tunel.ngrok-free.dev/seller/mercado-pago/callback`

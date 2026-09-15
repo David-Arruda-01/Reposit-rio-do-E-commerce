@@ -48,6 +48,7 @@ class SellerController extends Controller
         return view(
             'seller.index',
             compact(
+                'seller',
                 'myProducts',
                 'myServices'
             )

@@ -16,6 +16,12 @@
             </div>
             @endif
 
+            @if (session('error'))
+            <div class="p-4 bg-red-100 border border-red-400 text-red-700 rounded-md">
+                {{ session('error') }}
+            </div>
+            @endif
+
 
             {{-- ========================================================= --}}
             {{-- CABEÇALHO --}}
@@ -39,6 +45,37 @@
                     + Cadastrar Novo Item
                 </a>
 
+            </div>
+
+            <div class="bg-white dark:bg-gray-800 p-6 rounded-lg shadow-sm border border-gray-200 dark:border-gray-700">
+                <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                    <div>
+                        <h3 class="text-lg font-bold text-gray-800 dark:text-gray-200">
+                            Recebimentos pelo Mercado Pago
+                        </h3>
+                        @if ($seller->mercado_pago_connected_at)
+                        <p class="text-sm text-green-600 dark:text-green-400 mt-1">
+                            Conta conectada em {{ $seller->mercado_pago_connected_at->format('d/m/Y H:i') }}.
+                        </p>
+                        @else
+                        <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">
+                            Conecte sua conta para receber pelas vendas realizadas na plataforma.
+                        </p>
+                        @endif
+                    </div>
+
+                    @if ($seller->mercado_pago_connected_at)
+                    <span class="inline-flex items-center justify-center px-4 py-2 bg-green-100 text-green-800 rounded-md text-xs font-bold uppercase">
+                        Conectado
+                    </span>
+                    @else
+                    <a
+                        href="{{ route('seller.mercadopago.connect') }}"
+                        class="inline-flex items-center justify-center px-4 py-2 bg-blue-600 text-white rounded-md text-xs font-bold uppercase hover:bg-blue-700 transition">
+                        Conectar Mercado Pago
+                    </a>
+                    @endif
+                </div>
             </div>
 
 
