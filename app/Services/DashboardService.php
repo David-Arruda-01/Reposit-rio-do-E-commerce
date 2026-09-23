@@ -25,6 +25,8 @@ class DashboardService
 
         $perPage = config('dashboard.per_page', 12);
 
+        $search = trim((string) $request->input('search', ''));
+
 
         /*
         |--------------------------------------------------------------------------
@@ -58,6 +60,14 @@ class DashboardService
                 DB::raw("'product' as item_type"),
             ]);
 
+        if ($search !== '') {
+            $productsQuery->where(function ($query) use ($search) {
+                $query->where('products.name', 'like', "%{$search}%")
+                    ->orWhere('products.description', 'like', "%{$search}%")
+                    ->orWhere('sellers.name', 'like', "%{$search}%");
+            });
+        }
+
 
         /*
         |--------------------------------------------------------------------------
@@ -90,6 +100,14 @@ class DashboardService
 
                 DB::raw("'service' as item_type"),
             ]);
+
+        if ($search !== '') {
+            $servicesQuery->where(function ($query) use ($search) {
+                $query->where('services.name', 'like', "%{$search}%")
+                    ->orWhere('services.description', 'like', "%{$search}%")
+                    ->orWhere('sellers.name', 'like', "%{$search}%");
+            });
+        }
 
 
         /*
@@ -144,7 +162,7 @@ class DashboardService
             ['*'],
             'page',
             $request->input('page', 1)
-        );
+        )->appends($request->only('search'));
 
 
         /*
