@@ -125,3 +125,18 @@ TESTUSER5063456593349370826
 senha:
 
 9Jr9ecjQCx
+
+logs antigos:
+[2026-09-22 14:48:30] local.ERROR: Erro na API de pagamentos do Mercado Pago {"status":400,"content":{"message":"Invalid test user email","error":"bad_request","status":400,"cause":[{"code":2198,"description":"Invalid test user email","data":"22-09-2026T17:48:31UTC;a57cb851-3500-4381-82be-55358c3a12c9"}]}}
+[2026-09-22 14:48:30] local.ERROR: Erro ao criar pagamento pelo Checkout Bricks {"order_id":9,"error":"Api error. Check response for details"}
+[2026-09-23 08:28:07] local.INFO: ========================================  
+[2026-09-23 08:28:07] local.INFO: MERCADO PAGO WEBHOOK - INÍCIO  
+[2026-09-23 08:28:07] local.INFO: ========================================  
+[2026-09-23 08:28:07] local.INFO: Webhook Mercado Pago recebido. {"body":{"action":"payment.updated","api_version":"v1","data":{"id":"123456"},"date_created":"2021-11-01T02:02:02Z","id":"123456","live_mode":false,"type":"payment","user_id":3641647112,"data_id":"123456"},"query":{"data_id":"123456","type":"payment"}}
+[2026-09-23 08:28:07] local.INFO: DEBUG - CONTEÚDO REAL DA REQUISIÇÃO {"raw_content":"{\"action\":\"payment.updated\",\"api_version\":\"v1\",\"data\":{\"id\":\"123456\"},\"date_created\":\"2021-11-01T02:02:02Z\",\"id\":\"123456\",\"live_mode\":false,\"type\":\"payment\",\"user_id\":3641647112}","all":{"action":"payment.updated","api_version":"v1","data":{"id":"123456"},"date_created":"2021-11-01T02:02:02Z","id":"123456","live_mode":false,"type":"payment","user_id":3641647112,"data_id":"123456"},"json":{"action":"payment.updated","api_version":"v1","data":{"id":"123456"},"date_created":"2021-11-01T02:02:02Z","id":"123456","live_mode":false,"type":"payment","user_id":3641647112},"content_type":"application/json"}
+[2026-09-23 08:28:07] local.INFO: DEBUG - Headers do webhook {"x_signature":"ts=1790162880,v1=1b365f258fc9adef21d7b3245589628d377de54d5b87e62dd96278ecfc584328","x_request_id":"afbd5a24-0973-4a18-8925-ce90c82f41b9"}
+[2026-09-23 08:28:07] local.INFO: DEBUG - Tópico identificado. {"topic":"payment","live_mode":false,"configured_mode":"sandbox"}
+[2026-09-23 08:28:07] local.INFO: DEBUG - IDs normalizados. {"signature_data_id":"123456","payment_id":"123456"}
+[2026-09-23 08:28:07] local.INFO: DEBUG - Webhook Secret configurado. {"secret_exists":true,"secret_length":64}
+[2026-09-23 08:28:07] local.INFO: ASSINATURA VALIDADA COM SUCESSO. {"payment_id":"123456","signature_data_id":"123456"}
+[2026-09-23 08:28:07] local.INFO: Simulação do Mercado Pago recebida.
