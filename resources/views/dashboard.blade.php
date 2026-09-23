@@ -1,8 +1,31 @@
 <x-app-layout>
     <x-slot name="header">
-        <h2 class="font-semibold text-xl text-gray-800 leading-tight">
-            {{ __('Vitrine de Produtos e Serviços') }}
-        </h2>
+        <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+            <h2 class="font-semibold text-xl text-gray-800 leading-tight">
+                {{ __('Vitrine de Produtos e Serviços') }}
+            </h2>
+
+            <form method="GET" action="{{ route('dashboard') }}" class="w-full sm:w-80">
+                <label for="dashboard-search" class="sr-only">Buscar produtos e serviços</label>
+                <div class="relative">
+                    <input
+                        id="dashboard-search"
+                        type="search"
+                        name="search"
+                        value="{{ request('search') }}"
+                        placeholder="Buscar produtos e serviços"
+                        autocomplete="off"
+                        class="w-full rounded-md border-gray-300 py-2 pl-10 pr-10 text-sm text-gray-700 shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
+                    >
+                    <svg class="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-400" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-4.35-4.35m1.35-5.4a6.75 6.75 0 1 1-13.5 0 6.75 6.75 0 0 1 13.5 0Z" />
+                    </svg>
+                    @if(request()->filled('search'))
+                        <a href="{{ route('dashboard') }}" class="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-medium text-gray-400 hover:text-gray-600" aria-label="Limpar busca">Limpar</a>
+                    @endif
+                </div>
+            </form>
+        </div>
     </x-slot>
 
     <div class="py-12">
@@ -128,7 +151,11 @@
                 </div>
                 @empty
                 <div class="col-span-full bg-white p-6 text-center text-gray-500 rounded">
-                    Nenhum produto ou serviço disponível no momento.
+                    @if(request()->filled('search'))
+                        Nenhum produto ou serviço encontrado para “{{ request('search') }}”.
+                    @else
+                        Nenhum produto ou serviço disponível no momento.
+                    @endif
                 </div>
                 @endforelse
             </div>
