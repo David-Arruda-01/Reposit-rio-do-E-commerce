@@ -1,11 +1,11 @@
 <x-app-layout>
     <x-slot name="header">
-        <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div class="space-y-4">
             <h2 class="font-semibold text-xl text-gray-800 leading-tight">
                 {{ __('Vitrine de Produtos e Serviços') }}
             </h2>
 
-            <form method="GET" action="{{ route('dashboard') }}" class="w-full sm:w-72">
+            <form method="GET" action="{{ route('dashboard') }}" class="w-full sm:ml-auto sm:w-72">
                 <label for="dashboard-search" class="sr-only">Buscar produtos e serviços</label>
                 <div class="relative">
                     <input
