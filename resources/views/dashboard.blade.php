@@ -13,7 +13,6 @@
                         type="search"
                         name="search"
                         value="{{ request('search') }}"
-                        placeholder="Buscar produtos e serviços"
                         autocomplete="off"
                         class="w-full rounded-md border-gray-300 py-2 pl-10 pr-10 text-sm text-gray-700 shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
                     >
