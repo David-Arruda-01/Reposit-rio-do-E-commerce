@@ -7,7 +7,10 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Redirect;
 use App\Services\MercadoPagoService;
+use App\Services\MercadoPagoOAuthService;
+use App\Models\Seller;
 use MercadoPago\Webhook\WebhookSignatureValidator;
 use MercadoPago\Exceptions\InvalidWebhookSignatureException;
 
@@ -15,7 +18,10 @@ class PaymentController extends Controller
 {
     protected MercadoPagoService $mercadoPago;
 
-    public function __construct(MercadoPagoService $mercadoPago)
+    public function __construct(
+        MercadoPagoService $mercadoPago,
+        private MercadoPagoOAuthService $oauth,
+    )
     {
         $this->mercadoPago = $mercadoPago;
     }
@@ -30,11 +36,14 @@ class PaymentController extends Controller
         if ($order->status === 'pago') {
             return back()->with('error', 'Este pedido já foi pago.');
         }
-        $order->load('user');
+        $order->load(['user', 'seller']);
+        $seller = $this->sellerWithValidToken($order->seller);
+
+        abort_unless($seller->mercado_pago_public_key, 422, 'Reconecte a conta do vendedor para atualizar a Public Key do Mercado Pago.');
 
         return view('payment.checkout', [
             'order' => $order,
-            'publicKey' => config('services.mercadopago.public_key'),
+            'publicKey' => $seller->mercado_pago_public_key,
         ]);
     }
 
@@ -51,22 +60,37 @@ class PaymentController extends Controller
             ], 422);
         }
 
+        $order->load(['seller', 'user']);
+        $seller = $this->sellerWithValidToken($order->seller);
+
+        abort_unless($seller->mercado_pago_public_key, 422, 'Reconecte a conta do vendedor para atualizar a Public Key do Mercado Pago.');
+
         $data = $request->validate([
             'token' => ['nullable', 'string'],
             'issuer_id' => ['nullable', 'string'],
             'payment_method_id' => ['required', 'string'],
             'installments' => ['required', 'integer', 'min:1'],
-            'payer.email' => ['required', 'email'],
         ]);
 
+        $totalAmount = round((float) $order->total_amount, 2);
+        $platformFee = round($totalAmount * ((float) config('services.mercadopago.platform_fee_percentage', 5) / 100), 2);
+        $sellerAmount = round($totalAmount - $platformFee, 2);
+
+        $order->forceFill([
+            'platform_fee' => $platformFee,
+            'seller_amount' => $sellerAmount,
+            'mercado_pago_idempotency_key' => $order->mercado_pago_idempotency_key ?: 'order-' . $order->id,
+        ])->save();
+
         $paymentData = [
-            'transaction_amount' => round((float) $order->total_amount, 2),
+            'transaction_amount' => $totalAmount,
+            'application_fee' => $platformFee,
             'token' => $data['token'],
             'description' => 'Pedido #' . $order->id,
             'installments' => $data['installments'],
             'payment_method_id' => $data['payment_method_id'],
             'payer' => [
-                'email' => $data['payer']['email'],
+                'email' => $order->user->email,
             ],
             'external_reference' => 'ORDER-' . $order->id,
             'notification_url' => rtrim(config('app.url'), '/') . route(
@@ -85,7 +109,15 @@ class PaymentController extends Controller
         }
 
         try {
-            $payment = $this->mercadoPago->createPayment($paymentData);
+            $payment = $this->mercadoPago->createPayment(
+                $paymentData,
+                $seller->mercado_pago_access_token,
+                $order->mercado_pago_idempotency_key
+            );
+
+            $order->forceFill([
+                'mercado_pago_payment_id' => (string) ($payment->id ?? ''),
+            ])->save();
 
             Log::info('Pagamento criado pelo Checkout Bricks', [
                 'order_id' => $order->id,
@@ -164,7 +196,27 @@ class PaymentController extends Controller
                 ]
             );
 
-            $payment = $this->mercadoPago->getPayment($paymentId);
+            $order = Order::with('seller')
+                ->where('mercado_pago_payment_id', (string) $paymentId)
+                ->first();
+
+            if (!$order) {
+                $orderIdFromReference = $this->extractOrderId($request->get('external_reference'));
+                $order = $orderIdFromReference
+                    ? Order::with('seller')->find($orderIdFromReference)
+                    : null;
+            }
+
+            if (!$order || !$order->seller) {
+                throw new \RuntimeException('Pagamento sem pedido ou vendedor identificado.');
+            }
+
+            $seller = $this->sellerWithValidToken($order->seller);
+
+            $payment = $this->mercadoPago->getPayment(
+                $paymentId,
+                $seller->mercado_pago_access_token
+            );
 
             Log::info(
                 'SUCCESS - Pagamento consultado.',
@@ -241,7 +293,7 @@ class PaymentController extends Controller
 
             $orderId = (int) $matches[1];
 
-            $order = Order::find($orderId);
+            $order ??= Order::with('seller')->find($orderId);
 
             if (!$order) {
 
@@ -321,6 +373,19 @@ class PaymentController extends Controller
         |--------------------------------------------------------------------------
         */
 
+            $nextOrder = $order->checkout_group
+                ? Order::where('user_id', $order->user_id)
+                ->where('checkout_group', $order->checkout_group)
+                ->where('status', 'nao_pago')
+                ->orderBy('id')
+                ->first()
+                : null;
+
+            if ($nextOrder && Auth::check() && Auth::id() === $order->user_id) {
+                return Redirect::route('mercadopago.checkout', $nextOrder)
+                    ->with('success', 'Pagamento aprovado. Agora pague o próximo vendedor.');
+            }
+
             return view('payment.success', [
                 'paymentId' => $payment->id,
                 'status' => $payment->status,
@@ -394,6 +459,34 @@ class PaymentController extends Controller
         }
 
         return null;
+    }
+
+    private function sellerWithValidToken(?Seller $seller): Seller
+    {
+        abort_unless((bool) $seller, 422, 'O pedido não possui vendedor associado.');
+
+        if (
+            $seller->mercado_pago_token_expires_at
+            && $seller->mercado_pago_token_expires_at->isFuture()
+            && $seller->mercado_pago_access_token
+        ) {
+            return $seller;
+        }
+
+        abort_unless((bool) $seller->mercado_pago_refresh_token, 422, 'A conta do vendedor precisa ser reconectada ao Mercado Pago.');
+
+        $tokenData = $this->oauth->refreshToken($seller->mercado_pago_refresh_token);
+
+        abort_unless(!empty($tokenData['access_token']), 422, 'Não foi possível renovar o token do vendedor.');
+
+        $seller->forceFill([
+            'mercado_pago_access_token' => $tokenData['access_token'],
+            'mercado_pago_refresh_token' => $tokenData['refresh_token'] ?? $seller->mercado_pago_refresh_token,
+            'mercado_pago_public_key' => $tokenData['public_key'] ?? $seller->mercado_pago_public_key,
+            'mercado_pago_token_expires_at' => now()->addSeconds((int) ($tokenData['expires_in'] ?? 0)),
+        ])->save();
+
+        return $seller->fresh();
     }
 
     /**
@@ -704,7 +797,24 @@ class PaymentController extends Controller
                 'payment_id' => $paymentId,
             ]);
 
-            $payment = $this->mercadoPago->getPayment($paymentId);
+            $orderForPayment = Order::with('seller')
+                ->where('mercado_pago_payment_id', (string) $paymentId)
+                ->first();
+
+            if (!$orderForPayment || !$orderForPayment->seller) {
+                Log::warning('Webhook sem pedido ou token do vendedor para o pagamento.', [
+                    'payment_id' => $paymentId,
+                ]);
+
+                return response()->json(['status' => 'not_found'], 404);
+            }
+
+            $seller = $this->sellerWithValidToken($orderForPayment->seller);
+
+            $payment = $this->mercadoPago->getPayment(
+                $paymentId,
+                $seller->mercado_pago_access_token
+            );
 
             Log::info('WEBHOOK - Pagamento consultado.', [
                 'payment_id' => $payment->id ?? null,

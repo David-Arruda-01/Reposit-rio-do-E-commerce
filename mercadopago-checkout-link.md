@@ -1,4 +1,5 @@
 # Botão que direciona para o mercado pagoo:
+
 <a
 href="{{ route('mercadopago.checkout', $order->id) }}"
 class="px-6 py-3 bg-blue-600 text-white rounded-lg">
@@ -6,16 +7,20 @@ Pagar com Mercado Pago
 </a>
 
 ## comando quecria o tunel no ngork para o mercado pago:
+
 ngrok http 8000 --host-header=e-commerce.test
 
-## Comando que limpa os logs:
-Clear-Content storage\logs\laravel.log
+## para outros testes:
 
-## para outros testes: 
 php artisan serve
 INFO Server running on [http://127.0.0.1:8000].
 
+## Comando que limpa os logs:
+
+Clear-Content storage\logs\laravel.log
+
 ## Comando que busca os pedidos 'nao_pago'.
+
 App\Models\Order::where('status', 'nao_pago')->get();
 
 ## Comando que busca os items de um pedido: id do pedido é 7 (exemplo)
@@ -53,6 +58,7 @@ $order = App\Models\Order::with('items')->find(7);
             },
         ],
     },
+
 }
 
 ## API do Mercado Pago
@@ -60,7 +66,6 @@ $order = App\Models\Order::with('items')->find(7);
 Endpoint do webhook que recebe as notificacoes de pagamento:
 
 `POST https://paragraph-disposal-ground.ngrok-free.dev/api/mercadopago/webhook`
-
 
 php artisan optimize:clear
 
@@ -90,3 +95,33 @@ php artisan optimize:clear
 Em ambiente local com ngrok, o redirect URI deve usar a URL publica atual do tunel, por exemplo:
 
 `https://seu-tunel.ngrok-free.dev/seller/mercado-pago/callback`
+
+## Usuários teste vendedores:
+
+(primeiro)TESTUSER8926403246867502392
+
+e senha:
+
+4VkzR8toVB
+
+(segundo)TESTUSER5368253801788435242
+
+e senha:
+
+NgCAQiQaop
+
+## Usuário comprador:
+
+TESTUSER3422842295324959056
+
+e senha:
+
+1GeQ2Tf61w
+
+## conta da plataforma:
+
+TESTUSER5063456593349370826
+
+senha:
+
+9Jr9ecjQCx

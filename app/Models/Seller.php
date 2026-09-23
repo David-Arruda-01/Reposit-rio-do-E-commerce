@@ -17,6 +17,7 @@ class Seller extends Model
     protected $hidden = [
         'mercado_pago_access_token',
         'mercado_pago_refresh_token',
+        'mercado_pago_public_key',
     ];
 
     protected function casts(): array

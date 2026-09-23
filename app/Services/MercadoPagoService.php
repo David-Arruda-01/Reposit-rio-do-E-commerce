@@ -19,16 +19,9 @@ class MercadoPagoService
     {
         $accessToken = config('services.mercadopago.access_token');
 
-        if (empty($accessToken)) {
-            throw new \RuntimeException(
-                'MERCADO_PAGO_ACCESS_TOKEN não está configurado.'
-            );
+        if ($accessToken) {
+            $this->configure($accessToken);
         }
-
-        MercadoPagoConfig::setAccessToken($accessToken);
-
-        $this->preferenceClient = new PreferenceClient();
-        $this->paymentClient = new PaymentClient();
     }
 
     /**
@@ -37,6 +30,7 @@ class MercadoPagoService
     public function createPreference(array $data)
     {
         try {
+            $this->configure();
             $requestOptions = new RequestOptions();
 
             $requestOptions->setCustomHeaders([
@@ -61,21 +55,24 @@ class MercadoPagoService
     /**
      * Consulta um pagamento pelo ID.
      */
-    public function getPayment(string|int $paymentId)
+    public function getPayment(string|int $paymentId, string $accessToken)
     {
+        $this->configure($accessToken);
+
         return $this->paymentClient->get($paymentId);
     }
 
     /**
      * Cria um pagamento enviado pelo Checkout Bricks.
      */
-    public function createPayment(array $data)
+    public function createPayment(array $data, string $accessToken, string $idempotencyKey)
     {
         try {
+            $this->configure($accessToken);
             $requestOptions = new RequestOptions();
 
             $requestOptions->setCustomHeaders([
-                'X-Idempotency-Key: ' . Str::uuid(),
+                'X-Idempotency-Key: ' . $idempotencyKey,
             ]);
 
             return $this->paymentClient->create(
@@ -90,5 +87,18 @@ class MercadoPagoService
 
             throw $e;
         }
+    }
+
+    private function configure(?string $accessToken = null): void
+    {
+        $accessToken ??= config('services.mercadopago.access_token');
+
+        if (empty($accessToken)) {
+            throw new \RuntimeException('Token de acesso do Mercado Pago não configurado.');
+        }
+
+        MercadoPagoConfig::setAccessToken($accessToken);
+        $this->preferenceClient = new PreferenceClient();
+        $this->paymentClient = new PaymentClient();
     }
 }

@@ -72,6 +72,30 @@ class MercadoPagoOAuthService
         return $response->json();
     }
 
+    public function refreshToken(string $refreshToken): array
+    {
+        $clientId = config('services.mercadopago.client_id');
+        $clientSecret = config('services.mercadopago.client_secret');
+
+        if (!$clientId || !$clientSecret) {
+            throw new RuntimeException('As credenciais OAuth do Mercado Pago precisam estar configuradas.');
+        }
+
+        $response = $this->httpClient()->post(
+            config('services.mercadopago.oauth_token_url'),
+            [
+                'client_id' => $clientId,
+                'client_secret' => $clientSecret,
+                'refresh_token' => $refreshToken,
+                'grant_type' => 'refresh_token',
+            ]
+        );
+
+        $response->throw();
+
+        return $response->json();
+    }
+
     public function newState(): string
     {
         return Str::random(64);

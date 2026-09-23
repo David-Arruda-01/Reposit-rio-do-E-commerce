@@ -52,7 +52,9 @@ class MercadoPagoOAuthController extends Controller
         }
 
         $code = $request->query('code');
-        abort_unless($code, 422, 'Código OAuth não recebido.');
+        if (!$code) {
+            abort(422, 'Código OAuth não recebido.');
+        }
 
         try {
             $tokenData = $this->oauth->exchangeCode($code, $codeVerifier);
@@ -65,8 +67,32 @@ class MercadoPagoOAuthController extends Controller
 
             $seller = Seller::where('user_id', $oauthAttempt['user_id'])->firstOrFail();
 
+            $alreadyConnectedSeller = Seller::where(
+                'mercado_pago_user_id',
+                (string) $tokenData['user_id']
+            )
+                ->where('id', '!=', $seller->id)
+                ->first();
+
+            if ($alreadyConnectedSeller) {
+                Log::warning('Conta Mercado Pago já vinculada a outro vendedor.', [
+                    'local_user_id' => $oauthAttempt['user_id'],
+                    'seller_id' => $seller->id,
+                    'mercado_pago_user_id' => $tokenData['user_id'],
+                    'already_connected_seller_id' => $alreadyConnectedSeller->id,
+                ]);
+
+                return redirect()->to($this->sellerUrl())
+                    ->with(
+                        'error',
+                        'Esta conta Mercado Pago já está conectada a outro vendedor. ' .
+                        'Saia dela no Mercado Pago e autorize uma conta de vendedor diferente.'
+                    );
+            }
+
             $seller->forceFill([
                 'mercado_pago_user_id' => (string) ($tokenData['user_id'] ?? ''),
+                'mercado_pago_public_key' => $tokenData['public_key'] ?? null,
                 'mercado_pago_access_token' => $tokenData['access_token'],
                 'mercado_pago_refresh_token' => $tokenData['refresh_token'] ?? null,
                 'mercado_pago_token_expires_at' => now()->addSeconds((int) ($tokenData['expires_in'] ?? 0)),
@@ -74,7 +100,7 @@ class MercadoPagoOAuthController extends Controller
             ])->save();
         } catch (\Throwable $exception) {
             Log::error('Erro ao conectar vendedor ao Mercado Pago via OAuth.', [
-                'user_id' => Auth::id(),
+                'user_id' => $oauthAttempt['user_id'] ?? null,
                 'error' => $exception->getMessage(),
             ]);
 
