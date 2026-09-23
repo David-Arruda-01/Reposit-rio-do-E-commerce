@@ -7,7 +7,7 @@
 
             <form method="GET" action="{{ route('dashboard') }}" class="w-full sm:ml-auto sm:w-72">
                 <label for="dashboard-search" class="sr-only">Buscar produtos e serviços</label>
-                <div class="relative">
+                <div class="relative" style="position: relative;">
                     <input
                         id="dashboard-search"
                         type="search"
@@ -17,7 +17,7 @@
                         autocomplete="off"
                         class="w-full rounded-md border-gray-300 py-2 pl-10 pr-10 text-sm text-gray-700 shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
                     >
-                    <svg class="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-400" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" aria-hidden="true">
+                    <svg class="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-400" style="position: absolute; left: 0.75rem; top: 50%; transform: translateY(-50%);" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" aria-hidden="true">
                         <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-4.35-4.35m1.35-5.4a6.75 6.75 0 1 1-13.5 0 6.75 6.75 0 0 1 13.5 0Z" />
                     </svg>
                     @if(request()->filled('search'))
