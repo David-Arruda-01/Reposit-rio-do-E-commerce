@@ -5,7 +5,7 @@
                 {{ __('Vitrine de Produtos e Serviços') }}
             </h2>
 
-            <form method="GET" action="{{ route('dashboard') }}" class="w-full sm:w-52">
+            <form method="GET" action="{{ route('dashboard') }}" class="w-full sm:w-72">
                 <label for="dashboard-search" class="sr-only">Buscar produtos e serviços</label>
                 <div class="relative">
                     <input
