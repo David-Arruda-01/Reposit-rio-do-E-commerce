@@ -6,21 +6,27 @@
             </h2>
 
             <form method="GET" action="{{ route('dashboard') }}" class="w-full sm:ml-auto sm:w-72">
-                <label for="dashboard-search" class="sr-only">Buscar produtos e serviços</label>
-                <div class="relative" style="position: relative;">
+                <label for="dashboard-search" class="sr-only">
+                    Buscar produtos e serviços
+                </label>
+
+                <div class="relative">
                     <input
                         id="dashboard-search"
                         type="search"
                         name="search"
                         value="{{ request('search') }}"
                         autocomplete="off"
-                        class="w-full rounded-md border-gray-300 py-2 pl-10 pr-10 text-sm text-gray-700 shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
-                    >
-                    <svg class="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-400" style="position: absolute; left: 0.75rem; top: 50%; transform: translateY(-50%);" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" aria-hidden="true">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="m21 21-4.35-4.35m1.35-5.4a6.75 6.75 0 1 1-13.5 0 6.75 6.75 0 0 1 13.5 0Z" />
-                    </svg>
+                        placeholder="Buscar produtos e serviços..."
+                        class="w-full rounded-md border-gray-300 py-2 px-3 pr-10 text-sm text-gray-700 shadow-sm focus:border-indigo-500 focus:ring-indigo-500">
+
                     @if(request()->filled('search'))
-                        <a href="{{ route('dashboard') }}" class="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-medium text-gray-400 hover:text-gray-600" aria-label="Limpar busca">Limpar</a>
+                    <a
+                        href="{{ route('dashboard') }}"
+                        class="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-medium text-gray-400 hover:text-gray-600"
+                        aria-label="Limpar busca">
+                        Limpar
+                    </a>
                     @endif
                 </div>
             </form>
@@ -67,7 +73,8 @@
                 $details['Comprimento'] = $product->length !== null ? $product->length . ' cm' : 'Não informado';
                 }
                 @endphp
-                <div class="bg-white rounded-lg shadow overflow-hidden relative flex flex-col justify-between">
+                <div class="bg-white rounded-lg shadow overflow-hidden relative flex flex-col justify-between
+    {{ request()->filled('search') ? 'ring-2 ring-green-500' : '' }}">
 
                     <!-- Container das Tags no Canto Superior Direito -->
                     <div class="absolute top-2 right-2 flex items-center gap-1.5 z-10">
@@ -151,9 +158,9 @@
                 @empty
                 <div class="col-span-full bg-white p-6 text-center text-gray-500 rounded">
                     @if(request()->filled('search'))
-                        Nenhum produto ou serviço encontrado para “{{ request('search') }}”.
+                    Nenhum produto ou serviço encontrado para “{{ request('search') }}”.
                     @else
-                        Nenhum produto ou serviço disponível no momento.
+                    Nenhum produto ou serviço disponível no momento.
                     @endif
                 </div>
                 @endforelse
