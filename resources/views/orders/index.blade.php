@@ -106,7 +106,23 @@
 
                                 @php
                                     $realItem = $item->itemable ?? $item->product;
+                                    $paymentIsPaid = $order->payment_is_paid;
+                                    $paymentIsUnpaid = $order->payment_is_unpaid;
                                 @endphp
+
+
+                                <div
+                                    role="status"
+                                    class="mb-3 rounded-lg border p-3 text-sm {{ $paymentIsPaid ? 'border-green-200 bg-green-50 text-green-800 dark:border-green-800 dark:bg-green-900/20 dark:text-green-200' : ($paymentIsUnpaid ? 'border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-700 dark:bg-amber-900/20 dark:text-amber-200' : 'border-gray-200 bg-gray-50 text-gray-700 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300') }}"
+                                >
+                                    <span class="font-semibold">Pagamento do pedido #{{ $order->id }}:</span>
+                                    <span class="font-bold">
+                                        {{ $paymentIsPaid ? 'Pago' : ($paymentIsUnpaid ? 'Não pago' : 'Status desconhecido') }}
+                                    </span>
+                                    <span class="ml-1">
+                                        {{ $paymentIsPaid ? 'O pagamento foi confirmado.' : ($paymentIsUnpaid ? 'O pagamento ainda não foi confirmado.' : '') }}
+                                    </span>
+                                </div>
 
 
                                 <div class="flex flex-col lg:flex-row justify-between gap-6 border-b border-gray-100 dark:border-gray-700/50 pb-6 last:border-none last:pb-0">

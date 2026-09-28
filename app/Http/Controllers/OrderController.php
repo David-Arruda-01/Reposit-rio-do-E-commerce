@@ -30,6 +30,11 @@ class OrderController extends Controller
     {
         $orders = $this->orderService->getUserOrders();
 
+        foreach ($orders as $order) {
+            $order->setAttribute('payment_is_paid', $order->status === 'pago');
+            $order->setAttribute('payment_is_unpaid', $order->status === 'nao_pago');
+        }
+
         return view(
             'orders.index',
             compact('orders')

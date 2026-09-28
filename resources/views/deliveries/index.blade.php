@@ -102,15 +102,30 @@
                             */
 
                             $realItem = $delivery->itemable ?? $delivery->product;
+                            $paymentIsPaid = $delivery->payment_is_paid;
+                            $paymentIsUnpaid = $delivery->payment_is_unpaid;
 
                         @endphp
-
 
                         {{-- ================================================= --}}
                         {{-- CARD DA VENDA --}}
                         {{-- ================================================= --}}
 
                         <div class="bg-white dark:bg-gray-800 shadow-sm sm:rounded-lg p-6 border border-gray-200 dark:border-gray-700">
+
+
+                            <div
+                                role="status"
+                                class="mb-4 rounded-lg border p-3 text-sm {{ $paymentIsPaid ? 'border-green-200 bg-green-50 text-green-800 dark:border-green-800 dark:bg-green-900/20 dark:text-green-200' : ($paymentIsUnpaid ? 'border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-700 dark:bg-amber-900/20 dark:text-amber-200' : 'border-gray-200 bg-gray-50 text-gray-700 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300') }}"
+                            >
+                                <span class="font-semibold">Pagamento do pedido{{ $delivery->order ? ' #' . $delivery->order->id : '' }}:</span>
+                                <span class="font-bold">
+                                    {{ $paymentIsPaid ? 'Pago' : ($paymentIsUnpaid ? 'Não pago' : 'Status indisponível') }}
+                                </span>
+                                <span class="ml-1">
+                                    {{ $paymentIsPaid ? 'O pagamento foi confirmado.' : ($paymentIsUnpaid ? 'O pagamento ainda não foi confirmado.' : '') }}
+                                </span>
+                            </div>
 
 
                             <div class="flex flex-col lg:flex-row justify-between gap-6">

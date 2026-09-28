@@ -34,6 +34,12 @@ class DeliveryController extends Controller
         $deliveries = $this->deliveryService
             ->getSellerDeliveries();
 
+        foreach ($deliveries as $delivery) {
+            $paymentStatus = $delivery->order?->status;
+            $delivery->setAttribute('payment_is_paid', $paymentStatus === 'pago');
+            $delivery->setAttribute('payment_is_unpaid', $paymentStatus === 'nao_pago');
+        }
+
         return view(
             'deliveries.index',
             compact('deliveries')

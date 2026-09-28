@@ -18,11 +18,13 @@ class OrderService
     {
         $perPage = config('order.per_page', 10);
 
-        return Order::with([
+        return Order::query()
+            ->select('orders.*')
+            ->with([
             'items.product',
             'items.itemable',
             'items.seller',
-        ])
+            ])
             ->where('user_id', Auth::id())
             ->latest()
             ->paginate(
