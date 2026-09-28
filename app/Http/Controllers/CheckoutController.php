@@ -10,12 +10,13 @@ use App\Models\Service;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\ValidationException;
 
 class CheckoutController extends Controller
 {
     public function process(Request $request)
     {
+        abort_unless(app()->environment(['local', 'testing']), 404);
+
         $request->validate([
             'payment_method' => 'required|in:pix,credit_card,debit_card',
         ]);
@@ -63,19 +64,7 @@ class CheckoutController extends Controller
                     continue;
                 }
 
-                if ($realItem instanceof Product) {
-                    $realItem = Product::whereKey($realItem->id)
-                        ->lockForUpdate()
-                        ->firstOrFail();
-
-                    if ($realItem->stock < $item->quantity) {
-                        throw ValidationException::withMessages([
-                            'stock' => "Estoque insuficiente para o produto {$realItem->name}.",
-                        ]);
-                    }
-
-                    $realItem->decrement('stock', $item->quantity);
-                }
+                // O estoque é validado e baixado somente quando o pagamento é confirmado.
 
                 $unitPrice = $realItem->has_active_coupon
                     ? $realItem->final_price
@@ -101,8 +90,7 @@ class CheckoutController extends Controller
             CartItem::where('user_id', Auth::id())->delete();
         });
 
-        // Redireciona para o checkout do Mercado Pago
-        return redirect()->route('mercadopago.checkout', $orderId)->with('success', 'Pedido criado! Redirecionando para pagamento...');
+        return redirect()->route('payment.checkout', $orderId)->with('success', 'Pedido criado! Confirme a simulação local do pagamento.');
     }
 
     public function updateStatus(Request $request, OrderItem $orderItem)

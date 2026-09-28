@@ -4,15 +4,13 @@
             <div class="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-100 text-3xl text-emerald-600">
                 ✓
             </div>
-            <h1 class="mt-6 text-2xl font-bold text-gray-900">Pagamento aprovado!</h1>
-            <p class="mt-3 text-gray-600">Seu pagamento foi recebido pelo Mercado Pago.</p>
+            <h1 class="mt-6 text-2xl font-bold text-gray-900">Simulação concluída</h1>
+            <p class="mt-3 text-gray-600">O pedido foi marcado como pago localmente. Nenhum pagamento real foi realizado.</p>
 
             <div class="mt-6 space-y-2 text-sm text-gray-500">
-                @if($orderId)
-                    <p>Pedido: <span class="font-semibold text-gray-800">#{{ $orderId }}</span></p>
-                @endif
-                @if($paymentId)
-                    <p>ID do pagamento: <span class="font-semibold text-gray-800">{{ $paymentId }}</span></p>
+                <p>Pedido: <span class="font-semibold text-gray-800">#{{ $order->id }}</span></p>
+                @if($order->payment_reference)
+                    <p>Referência local: <span class="font-semibold text-gray-800">{{ $order->payment_reference }}</span></p>
                 @endif
             </div>
 

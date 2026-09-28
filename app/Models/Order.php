@@ -10,7 +10,7 @@ class Order extends Model
         'user_id',
         'total_amount',
         'payment_method',
-        'mercado_pago_payment_id',
+        'payment_reference',
         'status',
         'shipped_at',
         'estimated_delivery_at',
@@ -23,13 +23,11 @@ class Order extends Model
         'status' => 'string',
     ];
 
-    // Relacionamento com o Comprador
     public function user()
     {
         return $this->belongsTo(User::class);
     }
 
-    // Relacionamento com os Itens do Pedido
     public function items()
     {
         return $this->hasMany(OrderItem::class);

@@ -13,13 +13,6 @@ return [
     | a conventional file to locate the various service credentials.
     |
     */
-    'mercadopago' => [
-        'mode' => env('MERCADO_PAGO_MODE', 'sandbox'),
-        'public_key' => env('MERCADO_PAGO_PUBLIC_KEY'),
-        'access_token' => env('MERCADO_PAGO_ACCESS_TOKEN'),
-        'webhook_secret' => env('MERCADO_PAGO_WEBHOOK_SECRET'),
-    ],
-
     'postmark' => [
         'key' => env('POSTMARK_API_KEY'),
     ],

@@ -1,31 +1,18 @@
 <?php
 
-use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\PaymentController;
+use Illuminate\Support\Facades\Route;
 
-Route::middleware('auth')->group(function () {
-    Route::get(
-        '/pagamento/mercadopago/{order}',
-        [PaymentController::class, 'checkout']
-    )->whereNumber('order')->name('mercadopago.checkout');
+Route::middleware('auth')->prefix('pagamento')->name('payment.')->group(function () {
+    Route::get('/simulacao/{order}', [PaymentController::class, 'checkout'])
+        ->whereNumber('order')
+        ->name('checkout');
 
-    Route::post(
-        '/pagamento/mercadopago/{order}/brick',
-        [PaymentController::class, 'processBrickPayment']
-    )->whereNumber('order')->name('mercadopago.brick.payment');
+    Route::post('/simulacao/{order}/confirmar', [PaymentController::class, 'simulateLocalPayment'])
+        ->whereNumber('order')
+        ->name('simulate');
+
+    Route::get('/simulacao/{order}/sucesso', [PaymentController::class, 'success'])
+        ->whereNumber('order')
+        ->name('success');
 });
-
-Route::get(
-    '/pagamento/mercadopago/sucesso',
-    [PaymentController::class, 'success']
-)->name('mercadopago.success');
-
-Route::get(
-    '/pagamento/mercadopago/pendente',
-    [PaymentController::class, 'pending']
-)->name('mercadopago.pending');
-
-Route::get(
-    '/pagamento/mercadopago/falha',
-    [PaymentController::class, 'failure']
-)->name('mercadopago.failure');
