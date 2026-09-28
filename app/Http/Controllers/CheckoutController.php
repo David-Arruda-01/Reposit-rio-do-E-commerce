@@ -10,6 +10,9 @@ use App\Models\Service;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Validation\ValidationException;
+use Throwable;
 
 class CheckoutController extends Controller
 {
@@ -17,15 +20,36 @@ class CheckoutController extends Controller
     {
         abort_unless(app()->environment(['local', 'testing']), 404);
 
-        $request->validate([
-            'payment_method' => 'required|in:pix,credit_card,debit_card',
+        try {
+            $validated = $request->validate([
+                'payment_method' => 'required|in:pix,credit_card,debit_card',
+            ]);
+        } catch (ValidationException $exception) {
+            Log::warning('Validação do checkout falhou', [
+                'user_id' => Auth::id(),
+                'validation_fields' => array_keys($exception->errors()),
+            ]);
+
+            throw $exception;
+        }
+
+        $userId = Auth::id();
+        $paymentMethod = $validated['payment_method'];
+
+        Log::info('Checkout iniciado', [
+            'user_id' => $userId,
+            'payment_method' => $paymentMethod,
         ]);
 
         $cartItems = CartItem::with(['product', 'itemable'])
-            ->where('user_id', Auth::id())
+            ->where('user_id', $userId)
             ->get();
 
         if ($cartItems->isEmpty()) {
+            Log::warning('Checkout interrompido: carrinho vazio', [
+                'user_id' => $userId,
+            ]);
+
             return redirect()->back()->with('error', 'Seu carrinho está vazio.');
         }
 
@@ -39,56 +63,77 @@ class CheckoutController extends Controller
 
         $orderId = null;
 
-        // Usamos Transaction para garantir integridade dos dados
-        DB::transaction(function () use ($request, $cartItems, $total, &$orderId) {
+        try {
+            // Usamos Transaction para garantir integridade dos dados
+            DB::transaction(function () use ($cartItems, $total, $paymentMethod, $userId, &$orderId) {
 
-            $status = 'nao_pago';
+                $status = 'nao_pago';
 
-            // 1. Cria o pedido
-            $order = Order::create([
-                'user_id'        => Auth::id(),
-                'total_amount'   => round($total, 2),
-                'payment_method' => $request->payment_method,
-                'status'         => $status,
-            ]);
+                // 1. Cria o pedido
+                $order = Order::create([
+                    'user_id'        => $userId,
+                    'total_amount'   => round($total, 2),
+                    'payment_method' => $paymentMethod,
+                    'status'         => $status,
+                ]);
 
-            $orderId = $order->id;
+                $orderId = $order->id;
 
-            // 2. Registra os itens com o seller_id do vendedor
-            foreach ($cartItems as $item) {
+                // 2. Registra os itens com o seller_id do vendedor
+                foreach ($cartItems as $item) {
 
-                // Busca o item real (pode ser produto legado ou novo formato com itemable)
-                $realItem = $item->itemable ?? $item->product;
+                    // Busca o item real (pode ser produto legado ou novo formato com itemable)
+                    $realItem = $item->itemable ?? $item->product;
 
-                if (!$realItem) {
-                    continue;
+                    if (!$realItem) {
+                        continue;
+                    }
+
+                    // O estoque é validado e baixado somente quando o pagamento é confirmado.
+
+                    $unitPrice = $realItem->has_active_coupon
+                        ? $realItem->final_price
+                        : $realItem->price;
+
+                    $sellerUserId = $realItem->seller->user_id ??
+                        $realItem->user_id ?? $userId;
+
+                    OrderItem::query()->create([
+                        'order_id'        => $order->id,
+                        'product_id'      => $realItem instanceof Service ? null : $realItem->id,
+                        'service_id'      => $realItem instanceof Service ? $realItem->id : null,
+                        'seller_id'       => $sellerUserId,
+                        'quantity'        => $item->quantity,
+                        'unit_price'      => $unitPrice,
+                        'status_delivery' => 'processing',
+                        'itemable_type' => $realItem instanceof Service ? 'Service' : 'Product',
+                        'itemable_id'     => $realItem->id,
+                    ]);
                 }
 
-                // O estoque é validado e baixado somente quando o pagamento é confirmado.
+                // 3. Limpa o carrinho do usuário
+                CartItem::where('user_id', $userId)->delete();
+            });
+        } catch (Throwable $exception) {
+            Log::error('Falha ao criar pedido no checkout', [
+                'user_id' => $userId,
+                'payment_method' => $paymentMethod,
+                'cart_item_count' => $cartItems->count(),
+                'exception' => $exception::class,
+                'message' => substr($exception->getMessage(), 0, 500),
+                'file' => basename($exception->getFile()),
+                'line' => $exception->getLine(),
+            ]);
 
-                $unitPrice = $realItem->has_active_coupon
-                    ? $realItem->final_price
-                    : $realItem->price;
+            throw $exception;
+        }
 
-                $sellerUserId = $realItem->seller->user_id ??
-                    $realItem->user_id ?? Auth::id();
-
-                OrderItem::query()->create([
-                    'order_id'        => $order->id,
-                    'product_id'      => $realItem instanceof Service ? null : $realItem->id,
-                    'service_id'      => $realItem instanceof Service ? $realItem->id : null,
-                    'seller_id'       => $sellerUserId,
-                    'quantity'        => $item->quantity,
-                    'unit_price'      => $unitPrice,
-                    'status_delivery' => 'processing',
-                    'itemable_type' => $realItem instanceof Service ? 'Service' : 'Product',
-                    'itemable_id'     => $realItem->id,
-                ]);
-            }
-
-            // 3. Limpa o carrinho do usuário
-            CartItem::where('user_id', Auth::id())->delete();
-        });
+        Log::info('Pedido criado no checkout', [
+            'order_id' => $orderId,
+            'user_id' => $userId,
+            'payment_method' => $paymentMethod,
+            'cart_item_count' => $cartItems->count(),
+        ]);
 
         return redirect()->route('payment.checkout', $orderId)->with('success', 'Pedido criado! Confirme a simulação local do pagamento.');
     }

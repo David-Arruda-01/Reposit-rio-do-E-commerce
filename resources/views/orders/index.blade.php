@@ -106,6 +106,9 @@
 
                                 @php
                                     $realItem = $item->itemable ?? $item->product;
+                                    $itemImages = $realItem
+                                        ? array_values(array_filter($realItem->images ?: [$realItem->image]))
+                                        : [];
                                     $paymentIsPaid = $order->payment_is_paid;
                                     $paymentIsUnpaid = $order->payment_is_unpaid;
                                 @endphp
@@ -132,25 +135,25 @@
                                     {{-- PRODUTO / SERVIÇO --}}
                                     {{-- ===================================== --}}
 
-                                    <div class="flex gap-4 w-full lg:w-1/3">
+                                    <div class="flex items-center gap-3 w-full lg:w-1/3">
 
-                                        @if($realItem && $realItem->image)
-
-                                            <img
-                                                src="{{ asset('storage/' . $realItem->image) }}"
-                                                class="w-20 h-24 object-cover rounded shadow"
-                                            >
-
+                                        @if($itemImages)
+                                            <div class="flex w-24 shrink-0 gap-2 overflow-x-auto" aria-label="Imagens do item">
+                                                @foreach($itemImages as $imagePath)
+                                                    <img
+                                                        src="{{ asset('storage/' . $imagePath) }}"
+                                                        alt="{{ ($realItem->name ?? 'Item') . ' - imagem ' . $loop->iteration }}"
+                                                        class="h-14 w-10 shrink-0 rounded object-cover shadow-sm"
+                                                    >
+                                                @endforeach
+                                            </div>
                                         @else
-
-                                            <div class="w-20 h-24 bg-gray-200 dark:bg-gray-700 rounded flex items-center justify-center text-xs text-gray-400">
+                                            <div class="flex h-14 w-10 shrink-0 items-center justify-center rounded bg-gray-200 text-center text-[10px] leading-tight text-gray-500 dark:bg-gray-600">
                                                 Sem Foto
                                             </div>
-
                                         @endif
 
-
-                                        <div>
+                                        <div class="min-w-0 overflow-hidden">
 
                                             <span
                                                 class="text-[10px] uppercase font-bold px-2 py-0.5 rounded
