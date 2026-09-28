@@ -20,6 +20,13 @@
     </div>
 </div>
 
+<div id="image-preview-modal" class="fixed inset-0 z-[60] hidden items-center justify-center bg-black/90 p-4" role="dialog" aria-modal="true" aria-label="Imagem ampliada">
+    <div class="relative w-[96vw] max-w-[1152px]">
+        <button type="button" id="image-preview-close" class="absolute right-3 top-3 z-10 rounded-full bg-black/70 px-3 py-1 text-3xl leading-none text-white hover:bg-black" aria-label="Fechar imagem ampliada">&times;</button>
+        <img id="image-preview-image" class="max-h-[88vh] w-full rounded-lg object-contain shadow-2xl" alt="">
+    </div>
+</div>
+
 <script>
     (() => {
         const modal = document.getElementById('details-modal');
@@ -29,8 +36,30 @@
         const images = document.getElementById('details-modal-images');
         const noImage = document.getElementById('details-modal-no-image');
         const fields = document.getElementById('details-modal-fields');
+        const imagePreviewModal = document.getElementById('image-preview-modal');
+        const imagePreviewImage = document.getElementById('image-preview-image');
+        const imagePreviewClose = document.getElementById('image-preview-close');
+        let imagePreviewTrigger = null;
+
+        const closeImagePreview = () => {
+            imagePreviewModal.classList.add('hidden');
+            imagePreviewModal.classList.remove('flex');
+            imagePreviewImage.removeAttribute('src');
+            imagePreviewTrigger?.focus();
+            imagePreviewTrigger = null;
+        };
+
+        const openImagePreview = (image, trigger) => {
+            imagePreviewTrigger = trigger;
+            imagePreviewImage.src = image.src;
+            imagePreviewImage.alt = image.alt;
+            imagePreviewModal.classList.remove('hidden');
+            imagePreviewModal.classList.add('flex');
+            imagePreviewClose.focus();
+        };
 
         const closeModal = () => {
+            closeImagePreview();
             modal.classList.add('hidden');
             modal.classList.remove('flex');
         };
@@ -57,11 +86,19 @@
 
                 const imageUrls = details.images || (details.image ? [details.image] : []);
                 images.replaceChildren(...imageUrls.map((url, index) => {
+                    const trigger = document.createElement('button');
                     const image = document.createElement('img');
+
+                    trigger.type = 'button';
+                    trigger.className = 'block w-full cursor-zoom-in rounded-md focus:outline-none focus:ring-2 focus:ring-indigo-500';
+                    trigger.setAttribute('aria-label', `Ampliar imagem ${index + 1} de ${details.type}`);
                     image.src = url;
                     image.alt = `${details.type} - imagem ${index + 1}`;
                     image.className = 'block aspect-square w-full rounded-md object-cover';
-                    return image;
+
+                    trigger.append(image);
+                    trigger.addEventListener('click', () => openImagePreview(image, trigger));
+                    return trigger;
                 }));
                 images.classList.toggle('hidden', imageUrls.length === 0);
                 noImage.classList.toggle('hidden', imageUrls.length > 0);
@@ -71,11 +108,21 @@
         });
 
         closeButton.addEventListener('click', closeModal);
+        imagePreviewClose.addEventListener('click', closeImagePreview);
+        imagePreviewModal.addEventListener('click', (event) => {
+            if (event.target === imagePreviewModal) closeImagePreview();
+        });
         modal.addEventListener('click', (event) => {
             if (event.target === modal) closeModal();
         });
         document.addEventListener('keydown', (event) => {
-            if (event.key === 'Escape') closeModal();
+            if (event.key === 'Escape') {
+                if (!imagePreviewModal.classList.contains('hidden')) {
+                    closeImagePreview();
+                } else {
+                    closeModal();
+                }
+            }
         });
     })();
 </script>
