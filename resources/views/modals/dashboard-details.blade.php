@@ -20,7 +20,7 @@
     </div>
 </div>
 
-<div id="image-preview-modal" class="fixed inset-0 z-[60] hidden items-center justify-center bg-black/90 p-4" role="dialog" aria-modal="true" aria-label="Imagem ampliada">
+<div id="image-preview-modal" class="fixed inset-0 z-[9999] hidden items-center justify-center bg-black/90 p-4" style="z-index: 9999;" role="dialog" aria-modal="true" aria-label="Imagem ampliada">
     <div class="relative w-[96vw] max-w-[1152px]">
         <button type="button" id="image-preview-close" class="absolute right-3 top-3 z-10 rounded-full bg-black/70 px-3 py-1 text-3xl leading-none text-white hover:bg-black" aria-label="Fechar imagem ampliada">&times;</button>
         <img id="image-preview-image" class="max-h-[88vh] w-full rounded-lg object-contain shadow-2xl" alt="">
@@ -40,6 +40,9 @@
         const imagePreviewImage = document.getElementById('image-preview-image');
         const imagePreviewClose = document.getElementById('image-preview-close');
         let imagePreviewTrigger = null;
+
+        // Coloca o lightbox diretamente no body para escapar de stacking contexts dos containers do dashboard.
+        document.body.appendChild(imagePreviewModal);
 
         const closeImagePreview = () => {
             imagePreviewModal.classList.add('hidden');
