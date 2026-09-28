@@ -119,7 +119,7 @@
 
                             <div
                                 role="status"
-                                class="mb-4 rounded-lg border p-3 text-sm {{ $paymentIsPaid ? 'border-green-200 bg-green-50 text-green-800 dark:border-green-800 dark:bg-green-900/20 dark:text-green-200' : ($paymentIsUnpaid ? 'border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-700 dark:bg-amber-900/20 dark:text-amber-200' : 'border-gray-200 bg-gray-50 text-gray-700 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300') }}"
+                                class="mb-4 rounded-lg border p-3 text-sm {{ $paymentIsPaid ? 'border-green-200 bg-green-50 text-green-800 dark:border-green-800 dark:bg-green-900/20 dark:text-green-200' : ($paymentIsUnpaid ? 'border-red-300 bg-red-50 text-red-900 dark:border-red-700 dark:bg-red-900/20 dark:text-red-200' : 'border-gray-200 bg-gray-50 text-gray-700 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-300') }}"
                             >
                                 <span class="font-semibold">Pagamento do pedido{{ $delivery->order ? ' #' . $delivery->order->id : '' }}:</span>
                                 <span class="font-bold">
