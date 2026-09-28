@@ -12,16 +12,16 @@ O checkout usa uma simulação local: não chama o Mercado Pago e não realiza c
 
 ## Códigos de teste
 
-| Código | Resultado | Efeito no pedido |
-|---|---|---|
-| `APRO` | Aprovado | Marca como pago e baixa o estoque se houver unidades disponíveis |
-| `OTHE` | Recusado por erro geral | Permanece não pago |
-| `CONT` | Pendente | Permanece não pago |
-| `CALL` | Recusado; validação necessária para autorizar | Permanece não pago |
-| `FUND` | Recusado por quantia insuficiente | Permanece não pago |
-| `SECU` | Recusado por código de segurança inválido | Permanece não pago |
-| `EXPI` | Recusado por problema com a validade | Permanece não pago |
-| `FORM` | Recusado por erro no formulário | Permanece não pago |
+| Código | Resultado                                     | Efeito no pedido                                                 |
+| ------ | --------------------------------------------- | ---------------------------------------------------------------- |
+| `APRO` | Aprovado                                      | Marca como pago e baixa o estoque se houver unidades disponíveis |
+| `OTHE` | Recusado por erro geral                       | Permanece não pago                                               |
+| `CONT` | Pendente                                      | Permanece não pago                                               |
+| `CALL` | Recusado; validação necessária para autorizar | Permanece não pago                                               |
+| `FUND` | Recusado por quantia insuficiente             | Permanece não pago                                               |
+| `SECU` | Recusado por código de segurança inválido     | Permanece não pago                                               |
+| `EXPI` | Recusado por problema com a validade          | Permanece não pago                                               |
+| `FORM` | Recusado por erro no formulário               | Permanece não pago                                               |
 
 ## Rotas internas
 
@@ -30,3 +30,5 @@ O checkout usa uma simulação local: não chama o Mercado Pago e não realiza c
 - `GET /pagamento/simulacao/{pedido}/sucesso`: mostra o resultado após a aprovação.
 
 O fluxo só é habilitado com `APP_ENV=local` ou `APP_ENV=testing`; em outros ambientes, a criação de pedido pelo checkout e as rotas de simulação retornam 404. A confirmação também exige autenticação e propriedade do pedido.
+
+link do drive: https://docs.google.com/spreadsheets/d/1kGOUFJGP3MYCLZxG4wmwbjxwl2hEdutE/edit?usp=sharing&ouid=107542092147104354654&rtpof=true&sd=true dessa dicipliina
