@@ -31,4 +31,10 @@ O checkout usa uma simulação local: não chama o Mercado Pago e não realiza c
 
 O fluxo só é habilitado com `APP_ENV=local` ou `APP_ENV=testing`; em outros ambientes, a criação de pedido pelo checkout e as rotas de simulação retornam 404. A confirmação também exige autenticação e propriedade do pedido.
 
-link do drive: https://docs.google.com/spreadsheets/d/1kGOUFJGP3MYCLZxG4wmwbjxwl2hEdutE/edit?usp=sharing&ouid=107542092147104354654&rtpof=true&sd=true dessa dicipliina
+## link do drive:
+
+https://docs.google.com/spreadsheets/d/1kGOUFJGP3MYCLZxG4wmwbjxwl2hEdutE/edit?usp=sharing&ouid=107542092147104354654&rtpof=true&sd=true dessa dicipliina
+
+## rode o:
+
+npm run build
