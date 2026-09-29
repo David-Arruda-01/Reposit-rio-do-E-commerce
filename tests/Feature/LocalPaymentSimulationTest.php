@@ -3,9 +3,11 @@
 namespace Tests\Feature;
 
 use App\Models\CartItem;
+use App\Models\Category;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Product;
+use App\Models\Seller;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -17,7 +19,7 @@ class LocalPaymentSimulationTest extends TestCase
     public function test_checkout_keeps_stock_until_local_payment_is_confirmed(): void
     {
         $buyer = User::factory()->create();
-        $seller = User::factory()->create(['is_seller' => true]);
+        $seller = User::factory()->create();
         $product = $this->createProduct($seller, stock: 5);
 
         CartItem::create([
@@ -136,7 +138,7 @@ class LocalPaymentSimulationTest extends TestCase
     private function createPendingOrder(int $stock, int $quantity): array
     {
         $buyer = User::factory()->create();
-        $seller = User::factory()->create(['is_seller' => true]);
+        $seller = User::factory()->create();
         $product = $this->createProduct($seller, $stock);
 
         $order = Order::create([
@@ -162,10 +164,17 @@ class LocalPaymentSimulationTest extends TestCase
 
     private function createProduct(User $seller, int $stock): Product
     {
-        return Product::create([
+        $category = Category::query()->firstOrCreate(['nome' => 'Categoria para teste']);
+        $sellerProfile = Seller::create([
             'user_id' => $seller->id,
+            'name' => $seller->name,
+        ]);
+
+        return Product::create([
+            'category_id' => $category->id,
+            'user_id' => $seller->id,
+            'seller_id' => $sellerProfile->id,
             'name' => 'Produto de teste',
-            'type' => 'product',
             'price' => 50.00,
             'description' => 'Produto para teste da simulação local',
             'is_featured' => false,

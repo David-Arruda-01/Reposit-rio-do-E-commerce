@@ -11,6 +11,7 @@ class Order extends Model
         'total_amount',
         'payment_method',
         'payment_reference',
+        'mercado_pago_preference_id',
         'status',
         'shipped_at',
         'estimated_delivery_at',

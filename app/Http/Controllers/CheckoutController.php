@@ -135,7 +135,8 @@ class CheckoutController extends Controller
             'cart_item_count' => $cartItems->count(),
         ]);
 
-        return redirect()->route('payment.checkout', $orderId)->with('success', 'Pedido criado! Confirme a simulação local do pagamento.');
+        return redirect()->to(route('payment.checkout', $orderId, false))
+            ->with('success', 'Pedido criado. Escolha como deseja continuar com o pagamento.');
     }
 
     public function updateStatus(Request $request, OrderItem $orderItem)

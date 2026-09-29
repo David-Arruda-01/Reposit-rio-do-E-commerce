@@ -6,27 +6,44 @@
             'debit_card' => 'Cartão de débito',
         ];
         $simulationConfig = [
-            'paymentUrl' => route('payment.simulate', $order),
-            'successUrl' => route('payment.success', $order),
+            'paymentUrl' => route('payment.simulate', $order, false),
+            'successUrl' => route('payment.success', $order, false),
+        ];
+        $paymentBrickConfig = [
+            'publicKey' => config('services.mercado_pago.public_key'),
+            'amount' => (float) $order->total_amount,
+            'paymentUrl' => route('payment.mercado-pago.pay', $order, false),
         ];
     @endphp
 
     <div class="mx-auto max-w-3xl px-4 py-10 sm:px-6 lg:px-8">
         <div class="rounded-lg bg-white p-6 shadow sm:p-8">
-            <h1 class="text-2xl font-bold text-gray-900">Simulação de pagamento — pedido #{{ $order->id }}</h1>
+            <h1 class="text-2xl font-bold text-gray-900">Finalizar pagamento — pedido #{{ $order->id }}</h1>
             <p class="mt-2 text-gray-600">Total: R$ {{ number_format((float) $order->total_amount, 2, ',', '.') }}</p>
             <p class="mt-1 text-sm text-gray-600">
                 Forma selecionada: {{ $paymentMethods[$order->payment_method] ?? $order->payment_method }}
             </p>
 
             <div class="mt-6 rounded-md border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900" role="note">
-                Simulação local: não há conexão com o Mercado Pago e nenhuma cobrança real é feita.
-                Os dados abaixo são fictícios; somente o código de status será enviado ao servidor local e nenhum dado do cartão será salvo.
+                Pagamento de teste processado pelo Mercado Pago. Nenhuma cobrança real será realizada.
             </div>
 
+            @error('payment')
+                <p class="mt-4 rounded-md border border-red-300 bg-red-50 p-4 text-sm text-red-800" role="alert">{{ $message }}</p>
+            @enderror
+
+            <div
+                id="mercadoPagoPaymentBrick"
+                class="mt-6"
+                data-config="{{ json_encode($paymentBrickConfig, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) }}"
+            ></div>
+            <p id="mercadoPagoPaymentError" class="mt-4 hidden text-sm text-red-600" role="alert"></p>
+
+            <details class="mt-8 rounded-md border border-gray-200 p-4">
+                <summary class="cursor-pointer text-sm font-medium text-gray-800">Abrir simulação local alternativa</summary>
             <div
                 id="localPaymentSimulator"
-                class="mt-8"
+                class="mt-5"
                 data-config="{{ json_encode($simulationConfig, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) }}"
             >
                 <form id="localPaymentSimulationForm" novalidate>
@@ -112,8 +129,10 @@
 
             <p id="paymentSimulationResult" class="mt-4 hidden rounded-md border p-4 text-sm" role="status" aria-live="polite"></p>
             <p id="paymentSimulationError" class="mt-4 hidden text-sm text-red-600" role="alert"></p>
+            </details>
         </div>
     </div>
 
+    <script src="https://sdk.mercadopago.com/js/v2"></script>
     @vite('resources/js/mercadopago-brick.js')
 </x-app-layout>

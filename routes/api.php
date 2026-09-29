@@ -1,1 +1,7 @@
 <?php
+
+use App\Http\Controllers\PaymentController;
+use Illuminate\Support\Facades\Route;
+
+Route::post('/mercado-pago/webhook', [PaymentController::class, 'mercadoPagoWebhook'])
+	->name('payment.webhook');

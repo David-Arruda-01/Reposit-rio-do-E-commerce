@@ -1,3 +1,103 @@
+const paymentBrick = document.getElementById('mercadoPagoPaymentBrick');
+
+if (paymentBrick) {
+    const config = JSON.parse(paymentBrick.dataset.config);
+    const errorElement = document.getElementById('mercadoPagoPaymentError');
+
+    const showPaymentError = (message) => {
+        errorElement.textContent = message;
+        errorElement.classList.remove('hidden');
+    };
+
+    const createIdempotencyKey = () => {
+        if (window.crypto?.randomUUID) {
+            return window.crypto.randomUUID();
+        }
+
+        return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (character) => {
+            const randomValue = Math.floor(Math.random() * 16);
+            const value = character === 'x' ? randomValue : (randomValue & 0x3) | 0x8;
+
+            return value.toString(16);
+        });
+    };
+
+    const initializePaymentBrick = async () => {
+        if (!config.publicKey) {
+            throw new Error('Configure MERCADO_PAGO_PUBLIC_KEY para carregar o pagamento.');
+        }
+        if (!window.MercadoPago) {
+            throw new Error('Não foi possível carregar o SDK do Mercado Pago. Atualize a página.');
+        }
+
+        const mercadoPago = new window.MercadoPago(config.publicKey, { locale: 'pt-BR' });
+        const bricksBuilder = mercadoPago.bricks();
+
+        await bricksBuilder.create('payment', 'mercadoPagoPaymentBrick', {
+            initialization: {
+                amount: Number(config.amount),
+            },
+            customization: {
+                paymentMethods: {
+                    creditCard: 'all',
+                    debitCard: 'all',
+                    prepaidCard: 'all',
+                    ticket: 'all',
+                    bankTransfer: 'all',
+                },
+            },
+            callbacks: {
+                onReady: () => {},
+                onSubmit: ({ formData }) => new Promise((resolve, reject) => {
+                    const csrfToken = document.querySelector('meta[name="csrf-token"]')?.content;
+
+                    fetch(config.paymentUrl, {
+                        method: 'POST',
+                        headers: {
+                            'Accept': 'application/json',
+                            'Content-Type': 'application/json',
+                            'X-Idempotency-Key': createIdempotencyKey(),
+                            ...(csrfToken ? { 'X-CSRF-TOKEN': csrfToken } : {}),
+                        },
+                        body: JSON.stringify(formData),
+                    })
+                        .then(async (response) => {
+                            const result = await response.json().catch(() => ({}));
+
+                            if (!response.ok) {
+                                const validationMessage = Object.values(result.errors || {})
+                                    .flat()
+                                    .find(Boolean);
+                                throw new Error(validationMessage || result.message || 'Não foi possível processar o pagamento.');
+                            }
+
+                            return result;
+                        })
+                        .then((result) => {
+                            if (typeof result.redirect !== 'string') {
+                                throw new Error('O servidor não retornou o resultado do pagamento.');
+                            }
+
+                            window.location.assign(result.redirect);
+                            resolve();
+                        })
+                        .catch((error) => {
+                            showPaymentError(error.message || 'Não foi possível processar o pagamento.');
+                            reject(error);
+                        });
+                }),
+                onError: (error) => {
+                    showPaymentError(error?.message || 'O checkout não conseguiu carregar. Atualize a página.');
+                },
+            },
+        });
+    };
+
+    initializePaymentBrick().catch((error) => {
+        showPaymentError(error.message || 'Não foi possível carregar o pagamento.');
+    });
+}
+
 const container = document.getElementById('localPaymentSimulator');
 
 if (container) {
@@ -76,6 +176,11 @@ if (container) {
 
             if (result.paid === true && result.status === 'approved') {
                 window.location.assign(result.redirect || config.successUrl);
+                return;
+            }
+
+            if (typeof result.redirect === 'string') {
+                window.location.assign(result.redirect);
                 return;
             }
 
