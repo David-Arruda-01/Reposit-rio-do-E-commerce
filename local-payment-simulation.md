@@ -135,3 +135,9 @@ O formulário de simulação local permanece disponível como alternativa de des
 - [Webhooks](https://www.mercadopago.com.br/developers/pt/docs/checkout-bricks/additional-content/your-integrations/notifications/webhooks)
 - [Compras de teste](https://www.mercadopago.com.br/developers/pt/docs/checkout-bricks/integration-test/test-payment-flow)
 - [Material da disciplina](https://docs.google.com/spreadsheets/d/1kGOUFJGP3MYCLZxG4wmwbjxwl2hEdutE/edit?usp=sharing&ouid=107542092147104354654&rtpof=true&sd=true)
+
+## No terminal do vscode
+
+ngrok http 8000 --host-header=e-commerce.test
+
+php artisan serve
