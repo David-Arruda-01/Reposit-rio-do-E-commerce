@@ -141,3 +141,9 @@ O formulário de simulação local permanece disponível como alternativa de des
 ngrok http 8000 --host-header=e-commerce.test
 
 php artisan serve
+
+usuario teste
+TESTUSER3422842295324959056
+
+senha
+1GeQ2Tf61w

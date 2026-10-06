@@ -60,7 +60,11 @@
                             <div>
 
                                 <span class="text-xs text-gray-500 dark:text-gray-400">
-                                    Pedido nº #{{ $order->id }}
+                                    @if($order->payment_reference)
+                                        Referência do pagamento: {{ $order->payment_reference }}
+                                    @else
+                                        Pedido nº #{{ $order->id }}
+                                    @endif
                                 </span>
 
                                 <div class="text-xs text-gray-400">

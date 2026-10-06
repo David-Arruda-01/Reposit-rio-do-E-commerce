@@ -30,6 +30,7 @@ class LocalPaymentSimulationTest extends TestCase
 
         $checkoutResponse = $this->actingAs($buyer)->post(route('checkout.process'), [
             'payment_method' => 'pix',
+            'seller_id' => $seller->id,
         ]);
 
         $order = Order::query()->where('user_id', $buyer->id)->latest('id')->firstOrFail();
@@ -45,6 +46,39 @@ class LocalPaymentSimulationTest extends TestCase
 
         $this->assertSame('pago', $order->fresh()->status);
         $this->assertSame(3, $product->fresh()->stock);
+    }
+
+    public function test_checkout_creates_an_order_for_only_one_seller_and_keeps_other_items_in_cart(): void
+    {
+        $buyer = User::factory()->create();
+        $firstSeller = User::factory()->create();
+        $secondSeller = User::factory()->create();
+        $firstProduct = $this->createProduct($firstSeller, stock: 5);
+        $secondProduct = $this->createProduct($secondSeller, stock: 4);
+
+        CartItem::create([
+            'user_id' => $buyer->id,
+            'product_id' => $firstProduct->id,
+            'quantity' => 1,
+        ]);
+        $secondCartItem = CartItem::create([
+            'user_id' => $buyer->id,
+            'product_id' => $secondProduct->id,
+            'quantity' => 2,
+        ]);
+
+        $this->actingAs($buyer)->post(route('checkout.process'), [
+            'payment_method' => 'pix',
+            'seller_id' => $firstSeller->id,
+        ])->assertRedirect();
+
+        $order = Order::query()->where('user_id', $buyer->id)->latest('id')->firstOrFail();
+        $this->assertCount(1, $order->items);
+        $this->assertSame($firstSeller->id, $order->items->first()->seller_id);
+        $this->assertSame(
+            [$secondCartItem->id],
+            CartItem::query()->where('user_id', $buyer->id)->pluck('id')->all()
+        );
     }
 
     public function test_apro_marks_order_paid_and_decrements_stock_once(): void

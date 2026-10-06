@@ -2,6 +2,8 @@
 
 use App\Http\Controllers\SellerController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\MercadoPagoConnectionController;
+use App\Http\Controllers\SellerRefundController;
 use Illuminate\Support\Facades\Route;
 
 // Rotas da Área do Vendedor e Dashboard
@@ -12,6 +14,12 @@ Route::middleware(['auth'])->group(function () {
 
     // Rotas da Área do Vendedor
     Route::get('/seller', [SellerController::class, 'index'])->name('seller.index');
+    Route::get('/seller/mercado-pago/connect', [MercadoPagoConnectionController::class, 'connect'])
+        ->name('seller.mercado-pago.connect');
+    Route::get('/seller/mercado-pago/callback', [MercadoPagoConnectionController::class, 'callback'])
+        ->name('seller.mercado-pago.callback');
+    Route::post('/seller/orders/{order}/refund', [SellerRefundController::class, 'refund'])
+        ->name('seller.orders.refund');
     Route::get('/seller/create', [SellerController::class, 'create'])->name('seller.create');
     Route::post('/seller/store', [SellerController::class, 'store'])->name('seller.store');
 

@@ -22,7 +22,7 @@ class DeliveryService
         $perPage = config('delivery.per_page', 10);
 
         return OrderItem::with([
-            'order:id,user_id,status',
+            'order:id,user_id,status,payment_reference,refund_status,refund_reference,refunded_at',
             'order.user',
             'product',
             'itemable',

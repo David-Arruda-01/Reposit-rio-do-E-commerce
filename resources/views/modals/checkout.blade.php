@@ -6,6 +6,7 @@
 
         <form action="{{ route('checkout.process') }}" method="POST">
             @csrf
+            <input type="hidden" name="seller_id" :value="checkoutSellerId">
 
             <div class="mb-6 space-y-3">
                 <label class="flex cursor-pointer items-center rounded-lg border p-3 hover:bg-gray-50 dark:border-gray-600 dark:hover:bg-gray-700">
@@ -26,7 +27,7 @@
 
             <div class="mb-6 flex justify-between border-t pt-3 text-sm font-bold text-gray-700 dark:border-gray-700 dark:text-gray-300">
                 <span>Total a Pagar:</span>
-                <span class="text-green-600">R$ {{ number_format($total ?? 0, 2, ',', '.') }}</span>
+                <span class="text-green-600">R$ <span x-text="checkoutTotal"></span></span>
             </div>
 
             <div class="flex justify-end gap-3">

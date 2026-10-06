@@ -27,6 +27,16 @@
                 </div>
 
             @endif
+            @if(session('error'))
+                <div class="rounded-md border border-red-400 bg-red-100 p-4 text-sm text-red-700">
+                    {{ session('error') }}
+                </div>
+            @endif
+            @if(session('status'))
+                <div class="rounded-md border border-blue-300 bg-blue-50 p-4 text-sm text-blue-800">
+                    {{ session('status') }}
+                </div>
+            @endif
 
 
             {{-- ========================================================= --}}
@@ -107,6 +117,9 @@
                                 : [];
                             $paymentIsPaid = $delivery->payment_is_paid;
                             $paymentIsUnpaid = $delivery->payment_is_unpaid;
+                            $firstOrderDelivery = $deliveries->getCollection()
+                                ->where('order_id', $delivery->order_id)
+                                ->first();
 
                         @endphp
 
@@ -129,6 +142,46 @@
                                     {{ $paymentIsPaid ? 'O pagamento foi confirmado.' : ($paymentIsUnpaid ? 'O pagamento ainda não foi confirmado.' : '') }}
                                 </span>
                             </div>
+
+                            @if($paymentIsPaid && $delivery->order)
+                                <div class="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-md bg-gray-50 p-3 text-sm dark:bg-gray-700/40">
+                                    <span class="text-gray-700 dark:text-gray-200">
+                                        @if($delivery->order->refund_status === 'refunded')
+                                            Estorno confirmado
+                                            @if($delivery->order->refund_reference)
+                                                ({{ $delivery->order->refund_reference }})
+                                            @endif
+                                        @elseif($delivery->order->refund_status === 'pending')
+                                            Estorno pendente de confirmação
+                                        @elseif($delivery->order->refund_status === 'rejected')
+                                            Estorno recusado pelo Mercado Pago
+                                        @else
+                                            O pedido pode receber estorno integral.
+                                        @endif
+                                    </span>
+                                    @if(
+                                        $firstOrderDelivery?->id === $delivery->id
+                                        &&
+                                        $delivery->order->refund_status !== 'refunded'
+                                        && is_string($delivery->order->payment_reference)
+                                        && ctype_digit($delivery->order->payment_reference)
+                                    )
+                                        <form
+                                            action="{{ route('seller.orders.refund', $delivery->order) }}"
+                                            method="POST"
+                                            onsubmit="return confirm('Confirma o estorno integral deste pedido pelo Mercado Pago?')"
+                                        >
+                                            @csrf
+                                            <button
+                                                type="submit"
+                                                class="rounded-md bg-red-600 px-4 py-2 text-xs font-bold text-white transition hover:bg-red-700"
+                                            >
+                                                {{ $delivery->order->refund_status === 'pending' ? 'Consultar estorno' : 'Estornar pedido' }}
+                                            </button>
+                                        </form>
+                                    @endif
+                                </div>
+                            @endif
 
 
                             <div class="flex flex-col lg:flex-row justify-between gap-6">

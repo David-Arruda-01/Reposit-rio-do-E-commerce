@@ -23,7 +23,6 @@ class MercadoPagoCheckoutTest extends TestCase
 
         config([
             'services.mercado_pago.mode' => 'sandbox',
-            'services.mercado_pago.access_token' => 'test-access-token',
             'services.mercado_pago.webhook_key' => 'test-webhook-secret',
             'services.mercado_pago.public_url' => 'https://shop-test.ngrok-free.app',
         ]);
@@ -32,6 +31,11 @@ class MercadoPagoCheckoutTest extends TestCase
     public function test_brick_payment_uses_server_total_and_idempotency_header(): void
     {
         [$buyer, $order, $product] = $this->createPendingOrder();
+        $this->connectSellerForOrder($order);
+        $expectedAuthorization = 'Bearer ' . Seller::query()
+            ->where('user_id', $order->items()->value('seller_id'))
+            ->firstOrFail()
+            ->mercado_pago_access_token;
         $payment = [
             'id' => 987654321,
             'external_reference' => (string) $order->id,
@@ -64,7 +68,7 @@ class MercadoPagoCheckoutTest extends TestCase
         Http::assertSentCount(1);
         Http::assertSent(fn (ClientRequest $request): bool =>
             $request->url() === 'https://api.mercadopago.com/v1/payments'
-            && $request->hasHeader('Authorization', 'Bearer test-access-token')
+            && $request->hasHeader('Authorization', $expectedAuthorization)
             && $request->hasHeader('X-Idempotency-Key', $idempotencyKey)
             && $request['external_reference'] === (string) $order->id
             && $request['transaction_amount'] === 100.0
@@ -76,6 +80,8 @@ class MercadoPagoCheckoutTest extends TestCase
     public function test_valid_approved_webhook_confirms_order_and_decrements_stock_once(): void
     {
         [$buyer, $order, $product] = $this->createPendingOrder();
+        $this->connectSellerForOrder($order);
+        $order->update(['payment_reference' => '987654321']);
         $payment = [
             'id' => 987654321,
             'external_reference' => (string) $order->id,
@@ -121,6 +127,8 @@ class MercadoPagoCheckoutTest extends TestCase
     public function test_return_shows_pending_when_payment_api_cannot_confirm_the_result(): void
     {
         [$buyer, $order, $product] = $this->createPendingOrder();
+        $this->connectSellerForOrder($order);
+        $order->update(['payment_reference' => '987654321']);
         Http::fake([
             'api.mercadopago.com/v1/payments/987654321' => Http::response(['message' => 'temporarily unavailable'], 503),
         ]);
@@ -145,6 +153,21 @@ class MercadoPagoCheckoutTest extends TestCase
             'x-signature' => 'ts=' . $timestamp . ',v1=' . hash_hmac('sha256', $manifest, 'test-webhook-secret'),
             'x-request-id' => $requestId,
         ];
+    }
+
+    private function connectSellerForOrder(Order $order): void
+    {
+        $seller = Seller::query()->where(
+            'user_id',
+            $order->items()->value('seller_id')
+        )->firstOrFail();
+
+        $seller->forceFill([
+            'mercado_pago_user_id' => 'test-collector',
+            'mercado_pago_access_token' => 'seller-access-token',
+            'mercado_pago_refresh_token' => 'seller-refresh-token',
+            'mercado_pago_expires_at' => now()->addHour(),
+        ])->save();
     }
 
     /** @return array{User, Order, Product} */

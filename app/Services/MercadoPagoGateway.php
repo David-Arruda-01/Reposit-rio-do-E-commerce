@@ -10,12 +10,16 @@ class MercadoPagoGateway
 {
     private const API_URL = 'https://api.mercadopago.com';
 
-    public function createPayment(Order $order, array $brickData, string $publicUrl, string $idempotencyKey): array
+    public function createPayment(
+        Order $order,
+        array $brickData,
+        string $publicUrl,
+        string $idempotencyKey,
+        string $accessToken
+    ): array
     {
-        $accessToken = (string) config('services.mercado_pago.access_token');
-
         if ($accessToken === '') {
-            throw new RuntimeException('MERCADO_PAGO_ACCESS_TOKEN não está configurado.');
+            throw new RuntimeException('O vendedor não possui um Access Token Mercado Pago válido.');
         }
 
         if (parse_url($publicUrl, PHP_URL_SCHEME) !== 'https' || !parse_url($publicUrl, PHP_URL_HOST)) {
@@ -57,18 +61,48 @@ class MercadoPagoGateway
             ->json() ?? [];
     }
 
-    public function getPayment(string $paymentId): array
+    public function getPayment(string $paymentId, string $accessToken): array
     {
-        $accessToken = (string) config('services.mercado_pago.access_token');
-
         if ($accessToken === '') {
-            throw new RuntimeException('MERCADO_PAGO_ACCESS_TOKEN não está configurado.');
+            throw new RuntimeException('O vendedor não possui um Access Token Mercado Pago válido.');
         }
 
         return Http::withToken($accessToken)
             ->acceptJson()
             ->timeout(20)
             ->get(self::API_URL . '/v1/payments/' . rawurlencode($paymentId))
+            ->throw()
+            ->json() ?? [];
+    }
+
+    public function refundPayment(string $paymentId, string $accessToken, string $idempotencyKey): array
+    {
+        if ($accessToken === '') {
+            throw new RuntimeException('O vendedor não possui um Access Token Mercado Pago válido.');
+        }
+
+        return Http::withToken($accessToken)
+            ->acceptJson()
+            ->withHeaders(['X-Idempotency-Key' => $idempotencyKey])
+            ->timeout(20)
+            ->post(self::API_URL . '/v1/payments/' . rawurlencode($paymentId) . '/refunds')
+            ->throw()
+            ->json() ?? [];
+    }
+
+    public function getRefund(string $paymentId, string $refundId, string $accessToken): array
+    {
+        if ($accessToken === '') {
+            throw new RuntimeException('O vendedor não possui um Access Token Mercado Pago válido.');
+        }
+
+        return Http::withToken($accessToken)
+            ->acceptJson()
+            ->timeout(20)
+            ->get(
+                self::API_URL . '/v1/payments/' . rawurlencode($paymentId)
+                    . '/refunds/' . rawurlencode($refundId)
+            )
             ->throw()
             ->json() ?? [];
     }

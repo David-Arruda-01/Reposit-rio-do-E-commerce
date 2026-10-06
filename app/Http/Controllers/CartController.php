@@ -14,25 +14,40 @@ class CartController extends Controller
     {
         $cartItems = CartItem::with(['product.seller.user', 'itemable.seller.user'])
             ->where('user_id', Auth::id())
-            ->get();
+            ->get()
+            ->filter(fn ($item) => $item->itemable ?? $item->product);
 
-        // Calcula total para todos os itens (produtos e serviços)
-        $total = $cartItems->sum(function ($item) {
-            // Tenta buscar o item do carrinho (pode ser produto legado ou itemable novo)
-            $realItem = $item->itemable ?? $item->product;
-            
-            if (!$realItem) {
-                return 0;
-            }
-            
-            $price = $realItem->has_active_coupon 
-                ? $realItem->final_price 
-                : $realItem->price;
-                
-            return $price * $item->quantity;
-        });
+        $sellerGroups = $cartItems
+            ->groupBy(function ($item) {
+                $realItem = $item->itemable ?? $item->product;
 
-        return view('cart.index', compact('cartItems', 'total'));
+                return $realItem->seller->user_id
+                    ?? $realItem->user_id
+                    ?? Auth::id();
+            })
+            ->map(function ($items, $sellerUserId) {
+                $firstItem = $items->first()->itemable ?? $items->first()->product;
+                $seller = $firstItem->seller;
+
+                $total = $items->sum(function ($item) {
+                    $realItem = $item->itemable ?? $item->product;
+                    $price = $realItem->has_active_coupon
+                        ? $realItem->final_price
+                        : $realItem->price;
+
+                    return $price * $item->quantity;
+                });
+
+                return [
+                    'seller_id' => (int) $sellerUserId,
+                    'seller_name' => $seller->name ?? $firstItem->user->name ?? 'Vendedor',
+                    'items' => $items,
+                    'total' => $total,
+                ];
+            })
+            ->values();
+
+        return view('cart.index', compact('sellerGroups'));
     }
 
     public function store(Request $request)

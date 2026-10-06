@@ -49,7 +49,8 @@ class SellerController extends Controller
             'seller.index',
             compact(
                 'myProducts',
-                'myServices'
+                'myServices',
+                'seller'
             )
         );
     }

@@ -13,6 +13,10 @@ class Order extends Model
         'payment_reference',
         'mercado_pago_preference_id',
         'status',
+        'refund_status',
+        'refund_reference',
+        'refund_idempotency_key',
+        'refunded_at',
         'shipped_at',
         'estimated_delivery_at',
     ];
@@ -21,6 +25,7 @@ class Order extends Model
         'total_amount' => 'decimal:2',
         'shipped_at' => 'datetime',
         'estimated_delivery_at' => 'date',
+        'refunded_at' => 'datetime',
         'status' => 'string',
     ];
 

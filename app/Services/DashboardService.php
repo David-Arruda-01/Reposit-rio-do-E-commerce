@@ -41,6 +41,7 @@ class DashboardService
                 '=',
                 'sellers.id'
             )
+            ->where('products.stock', '>', 0)
             ->select([
                 'products.id',
                 'products.user_id',

@@ -23,6 +23,7 @@ class CheckoutController extends Controller
         try {
             $validated = $request->validate([
                 'payment_method' => 'required|in:pix,credit_card,debit_card',
+                'seller_id' => 'required|integer|min:1',
             ]);
         } catch (ValidationException $exception) {
             Log::warning('Validação do checkout falhou', [
@@ -35,22 +36,39 @@ class CheckoutController extends Controller
 
         $userId = Auth::id();
         $paymentMethod = $validated['payment_method'];
+        $sellerUserId = (int) $validated['seller_id'];
 
         Log::info('Checkout iniciado', [
             'user_id' => $userId,
+            'seller_id' => $sellerUserId,
             'payment_method' => $paymentMethod,
         ]);
 
-        $cartItems = CartItem::with(['product', 'itemable'])
+        $cartItems = CartItem::with(['product.seller', 'itemable.seller'])
             ->where('user_id', $userId)
-            ->get();
+            ->get()
+            ->filter(function ($item) use ($sellerUserId, $userId) {
+                $realItem = $item->itemable ?? $item->product;
+
+                if (!$realItem) {
+                    return false;
+                }
+
+                $itemSellerUserId = $realItem->seller->user_id
+                    ?? $realItem->user_id
+                    ?? $userId;
+
+                return (int) $itemSellerUserId === $sellerUserId;
+            })
+            ->values();
 
         if ($cartItems->isEmpty()) {
-            Log::warning('Checkout interrompido: carrinho vazio', [
+            Log::warning('Checkout interrompido: nenhum item do vendedor no carrinho', [
                 'user_id' => $userId,
+                'seller_id' => $sellerUserId,
             ]);
 
-            return redirect()->back()->with('error', 'Seu carrinho está vazio.');
+            return redirect()->back()->with('error', 'Não há itens desse vendedor no seu carrinho.');
         }
 
         $total = $cartItems->sum(function ($item) {
@@ -111,12 +129,15 @@ class CheckoutController extends Controller
                     ]);
                 }
 
-                // 3. Limpa o carrinho do usuário
-                CartItem::where('user_id', $userId)->delete();
+                // 3. Remove apenas os itens incluídos neste pedido
+                CartItem::where('user_id', $userId)
+                    ->whereIn('id', $cartItems->pluck('id'))
+                    ->delete();
             });
         } catch (Throwable $exception) {
             Log::error('Falha ao criar pedido no checkout', [
                 'user_id' => $userId,
+                'seller_id' => $sellerUserId,
                 'payment_method' => $paymentMethod,
                 'cart_item_count' => $cartItems->count(),
                 'exception' => $exception::class,
@@ -131,6 +152,7 @@ class CheckoutController extends Controller
         Log::info('Pedido criado no checkout', [
             'order_id' => $orderId,
             'user_id' => $userId,
+            'seller_id' => $sellerUserId,
             'payment_method' => $paymentMethod,
             'cart_item_count' => $cartItems->count(),
         ]);

@@ -4,7 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Models\Order;
 use App\Models\Product;
+use App\Models\Seller;
 use App\Services\MercadoPagoGateway;
+use App\Services\MercadoPagoOAuthService;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -48,7 +50,12 @@ class PaymentController extends Controller
         return view('payment.checkout', ['order' => $order]);
     }
 
-    public function createMercadoPagoPayment(Request $request, Order $order, MercadoPagoGateway $gateway)
+    public function createMercadoPagoPayment(
+        Request $request,
+        Order $order,
+        MercadoPagoGateway $gateway,
+        MercadoPagoOAuthService $oauth
+    )
     {
         $this->ensureSandboxPaymentIsAvailable();
         abort_unless($order->user_id === Auth::id(), 403);
@@ -75,6 +82,7 @@ class PaymentController extends Controller
                 'payment' => 'Não é possível pagar um pedido sem itens.',
             ]);
         }
+        $seller = $this->sellerForOrder($order);
 
         $idempotencyKey = $request->header('X-Idempotency-Key');
         if (!is_string($idempotencyKey) || !Str::isUuid($idempotencyKey)) {
@@ -86,7 +94,14 @@ class PaymentController extends Controller
         $publicUrl = rtrim((string) config('services.mercado_pago.public_url'), '/');
 
         try {
-            $payment = $gateway->createPayment($order, $brickData, $publicUrl, $idempotencyKey);
+            $accessToken = $oauth->accessTokenFor($seller);
+            $payment = $gateway->createPayment(
+                $order,
+                $brickData,
+                $publicUrl,
+                $idempotencyKey,
+                $accessToken
+            );
             $paymentId = $payment['id'] ?? null;
 
             if (!is_scalar($paymentId)) {
@@ -117,7 +132,12 @@ class PaymentController extends Controller
         }
     }
 
-    public function mercadoPagoReturn(Request $request, Order $order, MercadoPagoGateway $gateway)
+    public function mercadoPagoReturn(
+        Request $request,
+        Order $order,
+        MercadoPagoGateway $gateway,
+        MercadoPagoOAuthService $oauth
+    )
     {
         $this->ensureSandboxPaymentIsAvailable();
         abort_unless($order->user_id === Auth::id(), 403);
@@ -127,13 +147,17 @@ class PaymentController extends Controller
 
         if (is_string($paymentId) && ctype_digit($paymentId)) {
             try {
-                $this->syncMercadoPagoPayment($gateway->getPayment($paymentId));
-            } catch (RequestException $exception) {
+                $seller = $this->sellerForOrder($order);
+                $accessToken = $oauth->accessTokenFor($seller);
+                $this->syncMercadoPagoPayment($gateway->getPayment($paymentId, $accessToken));
+            } catch (RequestException | RuntimeException $exception) {
                 $paymentLookupFailed = true;
                 Log::warning('Não foi possível consultar o pagamento no retorno do Mercado Pago', [
                     'order_id' => $order->id,
                     'payment_id' => $paymentId,
-                    'http_status' => $exception->response?->status(),
+                    'http_status' => $exception instanceof RequestException
+                        ? $exception->response?->status()
+                        : null,
                 ]);
             }
         }
@@ -160,7 +184,11 @@ class PaymentController extends Controller
         ]);
     }
 
-    public function mercadoPagoWebhook(Request $request, MercadoPagoGateway $gateway)
+    public function mercadoPagoWebhook(
+        Request $request,
+        MercadoPagoGateway $gateway,
+        MercadoPagoOAuthService $oauth
+    )
     {
         $this->ensureSandboxPaymentIsAvailable();
 
@@ -180,7 +208,21 @@ class PaymentController extends Controller
         }
 
         try {
-            $this->syncMercadoPagoPayment($gateway->getPayment((string) $paymentId));
+            $order = Order::query()
+                ->where('payment_reference', (string) $paymentId)
+                ->first();
+
+            if (!$order) {
+                Log::warning('Webhook recebido antes de associar o pagamento ao pedido local', [
+                    'payment_id' => (string) $paymentId,
+                ]);
+
+                return response()->json(['message' => 'Payment is not associated with an order yet.'], 503);
+            }
+
+            $seller = $this->sellerForOrder($order);
+            $accessToken = $oauth->accessTokenFor($seller);
+            $this->syncMercadoPagoPayment($gateway->getPayment((string) $paymentId, $accessToken));
         } catch (Throwable $exception) {
             Log::error('Falha ao processar webhook do Mercado Pago', [
                 'payment_id' => (string) $paymentId,
@@ -253,6 +295,16 @@ class PaymentController extends Controller
             return null;
         }
 
+        if (($payment['status'] ?? null) === 'refunded') {
+            $order->update([
+                'payment_reference' => (string) $paymentId,
+                'refund_status' => 'refunded',
+                'refunded_at' => now(),
+            ]);
+
+            return $order;
+        }
+
         if (($payment['status'] ?? null) !== 'approved') {
             if ($order->status !== 'pago') {
                 $order->update(['payment_reference' => (string) $paymentId]);
@@ -310,6 +362,32 @@ class PaymentController extends Controller
 
             return $lockedOrder;
         });
+    }
+
+    private function sellerForOrder(Order $order): Seller
+    {
+        $sellerIds = $order->items()
+            ->select('seller_id')
+            ->distinct()
+            ->pluck('seller_id');
+
+        if ($sellerIds->count() !== 1 || !$sellerIds->first()) {
+            throw ValidationException::withMessages([
+                'payment' => 'O pedido deve pertencer a um único vendedor para processar o pagamento.',
+            ]);
+        }
+
+        $seller = Seller::query()
+            ->where('user_id', (int) $sellerIds->first())
+            ->first();
+
+        if (!$seller) {
+            throw ValidationException::withMessages([
+                'payment' => 'Não foi encontrada a conta de vendedor associada ao pedido.',
+            ]);
+        }
+
+        return $seller;
     }
 
     /**

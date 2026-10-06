@@ -5,7 +5,7 @@
         </h2>
     </x-slot>
 
-    <div class="py-12" x-data="{ openCheckoutModal: false, paymentMethod: 'pix' }">
+    <div class="py-12" x-data="{ openCheckoutModal: false, paymentMethod: 'pix', checkoutSellerId: null, checkoutTotal: '' }">
         <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
 
             @if(session('success'))
@@ -13,9 +13,14 @@
                 {{ session('success') }}
             </div>
             @endif
+            @if(session('error'))
+            <div class="mb-4 rounded-md border border-red-400 bg-red-100 p-4 text-red-700">
+                {{ session('error') }}
+            </div>
+            @endif
 
             <div class="bg-white dark:bg-gray-800 shadow-sm sm:rounded-lg p-6">
-                @if($cartItems->isEmpty())
+                @if($sellerGroups->isEmpty())
                 <div class="text-center py-8 text-gray-500 dark:text-gray-400">
                     Seu carrinho está vazio no momento.
                     <div class="mt-4">
@@ -27,7 +32,13 @@
                 </div>
                 @else
                 <div class="space-y-6">
-                    @foreach($cartItems as $item)1
+                    @foreach($sellerGroups as $group)
+                    <section class="rounded-lg border border-gray-200 p-4 dark:border-gray-700">
+                    <h3 class="mb-4 text-lg font-semibold text-gray-800 dark:text-gray-100">
+                        Pedido de {{ $group['seller_name'] }}
+                    </h3>
+                    <div class="space-y-4">
+                    @foreach($group['items'] as $item)
                     @php
                     $realItem = $item->itemable ?? $item->product;
                     @endphp
@@ -107,18 +118,24 @@
 
                     </div>
                     @endforeach
+                    </div>
 
-                    <!-- Rodapé com Total e Botão de Checkout -->
-                    <div class="flex flex-col sm:flex-row justify-between items-center pt-6 bg-gray-50 dark:bg-gray-700/30 p-4 rounded-lg">
+                    <div class="mt-4 flex flex-col items-center justify-between gap-4 rounded-lg bg-gray-50 p-4 dark:bg-gray-700/30 sm:flex-row">
                         <div>
                             <span class="text-sm text-gray-500 dark:text-gray-400">Total do Pedido:</span>
-                            <div class="text-2xl font-bold text-green-600">R$ {{ number_format($total, 2, ',', '.') }}</div>
+                            <div class="text-2xl font-bold text-green-600">R$ {{ number_format($group['total'], 2, ',', '.') }}</div>
                         </div>
 
-                        <button @click="openCheckoutModal = true" class="mt-4 sm:mt-0 px-6 py-3 bg-green-600 text-black rounded-lg font-bold hover:bg-green-700 transition shadow-lg">
+                        <button
+                            type="button"
+                            @click="checkoutSellerId = {{ $group['seller_id'] }}; checkoutTotal = '{{ number_format($group['total'], 2, ',', '.') }}'; openCheckoutModal = true"
+                            class="px-6 py-3 rounded-lg bg-green-600 font-bold text-white shadow-lg transition hover:bg-green-700"
+                        >
                             Finalizar Compra
                         </button>
                     </div>
+                    </section>
+                    @endforeach
                 </div>
                 @endif
 
