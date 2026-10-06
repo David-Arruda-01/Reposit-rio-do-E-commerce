@@ -142,8 +142,45 @@ ngrok http 8000 --host-header=e-commerce.test
 
 php artisan serve
 
-usuario teste
+usuario teste vendedor 1
+TESTUSER8926403246867502392
+
+senha
+4VkzR8toVB
+
+usuario teste vendedor 2
+TESTUSER5368253801788435242
+
+senha
+NgCAQiQaop
+
+usuario teste comprador
 TESTUSER3422842295324959056
 
 senha
 1GeQ2Tf61w
+
+https://auth.mercadopago.com/authorization?client_id=1331231469600671&response_type=code&platform_id=mp&scope=offline_access&redirect_uri=https%3A%2F%2Fparagraph-disposal-ground.ngrok-free.dev%2Fseller%2Fmercado-pago%2Fcallback&state=kUlpwsCru3v6gCNpap6YrlghNrMq5pPotHMr0P6D&code_challenge=gU-UBa3eDdbvt2yQ8lfm6RDfTkzpXnW9BVdPxjKL3jY&code_challenge_method=S256
+
+Atualização para amanhã:
+
+colocar um botão de desconectar conta, similar a esse:
+
+<div x-show="open" x-transition:enter="transition ease-out duration-200" x-transition:enter-start="opacity-0 scale-95" x-transition:enter-end="opacity-100 scale-100" x-transition:leave="transition ease-in duration-75" x-transition:leave-start="opacity-100 scale-100" x-transition:leave-end="opacity-0 scale-95" class="absolute z-50 mt-2 w-48 rounded-md shadow-lg ltr:origin-top-right rtl:origin-top-left end-0" @click="open = false">
+
+<div class="rounded-md ring-1 ring-black ring-opacity-5 py-1 bg-white">
+<a class="block w-full px-4 py-2 text-start text-sm leading-5 text-gray-700 hover:bg-gray-100 focus:outline-none focus:bg-gray-100 transition duration-150 ease-in-out" href="http://e-commerce.test/profile">Profile</a>
+<!-- Meus Pedidos (Comprador) -->
+<a class="block w-full px-4 py-2 text-start text-sm leading-5 text-gray-700 hover:bg-gray-100 focus:outline-none focus:bg-gray-100 transition duration-150 ease-in-out" href="http://e-commerce.test/meus-pedidos">Meus Pedidos</a>
+
+                        <!-- Minhas Entregas (Vendedor) -->
+                        <a class="block w-full px-4 py-2 text-start text-sm leading-5 text-gray-700 hover:bg-gray-100 focus:outline-none focus:bg-gray-100 transition duration-150 ease-in-out" href="http://e-commerce.test/minhas-entregas">Minhas Entregas</a>
+
+                        <!-- Authentication -->
+                        <form method="POST" action="http://e-commerce.test/logout">
+                            <input type="hidden" name="_token" value="qxppOxKCIkGsKh2lloINvydraoolGiFaaiAg98pl" autocomplete="off">
+                            <a class="block w-full px-4 py-2 text-start text-sm leading-5 text-gray-700 hover:bg-gray-100 focus:outline-none focus:bg-gray-100 transition duration-150 ease-in-out" href="http://e-commerce.test/logout" onclick="event.preventDefault();
+                                                this.closest('form').submit();">Log Out</a>
+                        </form>
+        </div>
+    </div>

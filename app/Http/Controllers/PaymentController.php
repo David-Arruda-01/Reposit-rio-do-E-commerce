@@ -6,6 +6,7 @@ use App\Models\Order;
 use App\Models\Product;
 use App\Models\Seller;
 use App\Services\MercadoPagoGateway;
+use App\Services\MarketplaceCommissionService;
 use App\Services\MercadoPagoOAuthService;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\Request;
@@ -54,6 +55,7 @@ class PaymentController extends Controller
         Request $request,
         Order $order,
         MercadoPagoGateway $gateway,
+        MarketplaceCommissionService $commission,
         MercadoPagoOAuthService $oauth
     )
     {
@@ -91,6 +93,7 @@ class PaymentController extends Controller
             ]);
         }
 
+        $applicationFee = $commission->calculateAndPersist($order);
         $publicUrl = rtrim((string) config('services.mercado_pago.public_url'), '/');
 
         try {
@@ -100,7 +103,8 @@ class PaymentController extends Controller
                 $brickData,
                 $publicUrl,
                 $idempotencyKey,
-                $accessToken
+                $accessToken,
+                $applicationFee
             );
             $paymentId = $payment['id'] ?? null;
 

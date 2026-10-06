@@ -24,15 +24,14 @@
             <section class="flex flex-col gap-4 rounded-lg border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-700 dark:bg-gray-800 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                     <h3 class="font-bold text-gray-800 dark:text-gray-200">Conta Mercado Pago</h3>
-                    <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">
+                    <p class="text-green-600 dark:text-green-400">
                         {{ $seller->mercado_pago_user_id ? 'Conta conectada ao Mercado Pago.' : 'Conecte sua conta para receber pagamentos e gerenciar estornos.' }}
                     </p>
                 </div>
                 <a
                     href="{{ route('seller.mercado-pago.connect') }}"
-                    class="inline-flex justify-center rounded-md {{ $seller->mercado_pago_user_id ? 'bg-gray-700 hover:bg-gray-800' : 'bg-indigo-600 hover:bg-indigo-700' }} px-4 py-2 text-sm font-semibold text-white transition"
-                >
-                    {{ $seller->mercado_pago_user_id ? 'Reconectar conta' : 'Conectar Mercado Pago' }}
+                    class="font-bold text-gray-800 dark:text-gray-200" {{ $seller->mercado_pago_user_id ? 'bg-gray-700 hover:bg-gray-800' : 'bg-indigo-600 hover:bg-indigo-700' }} px-4 py-2 text-sm font-semibold text-white transition">
+                    {{ $seller->mercado_pago_user_id ? 'Conta Conectada.' : 'Conectar Mercado Pago.' }}
                 </a>
             </section>
 
@@ -225,9 +224,9 @@
                                             <span class="font-bold text-red-600 dark:text-red-400 text-xs">
                                                 Produto esgotado (renovar estoque)
                                             </span>
-                                            </div>
+                </div>
 
-                                        @endif
+                @endif
 
                 </td>
 

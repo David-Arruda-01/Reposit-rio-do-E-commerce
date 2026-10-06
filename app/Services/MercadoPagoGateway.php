@@ -15,7 +15,8 @@ class MercadoPagoGateway
         array $brickData,
         string $publicUrl,
         string $idempotencyKey,
-        string $accessToken
+        string $accessToken,
+        float $applicationFee
     ): array
     {
         if ($accessToken === '') {
@@ -39,6 +40,7 @@ class MercadoPagoGateway
 
         $payload = [
             'transaction_amount' => (float) $order->total_amount,
+            'application_fee' => $applicationFee,
             'token' => $brickData['token'],
             'description' => 'Pedido #' . $order->id,
             'installments' => (int) $brickData['installments'],

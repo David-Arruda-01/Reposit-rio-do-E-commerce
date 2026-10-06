@@ -11,6 +11,8 @@ use App\Models\User;
 use App\Services\MercadoPagoOAuthService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request as ClientRequest;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
@@ -39,6 +41,7 @@ class MercadoPagoSellerAccountTest extends TestCase
         Http::fake([
             'api.mercadopago.com/oauth/token' => Http::response([
                 'user_id' => 987654,
+                'public_key' => 'TEST-public-key',
                 'access_token' => 'connected-access-token',
                 'refresh_token' => 'connected-refresh-token',
                 'expires_in' => 21600,
@@ -51,14 +54,13 @@ class MercadoPagoSellerAccountTest extends TestCase
 
         $authorizationUrl = $connectResponse->headers->get('Location');
         parse_str((string) parse_url($authorizationUrl, PHP_URL_QUERY), $authorizationParameters);
-        $oauthState = $this->app['session.store']->get('mercado_pago_oauth');
+        $oauthState = Cache::get('mercado_pago_oauth:' . $authorizationParameters['state']);
         $this->assertIsArray($oauthState);
         $this->assertSame('test-client-id', $authorizationParameters['client_id']);
         $this->assertSame('mp', $authorizationParameters['platform_id']);
         $this->assertSame('offline_access', $authorizationParameters['scope']);
         $this->assertSame('S256', $authorizationParameters['code_challenge_method']);
-        $this->assertSame($oauthState['state'], $authorizationParameters['state']);
-        $this->assertSame(40, strlen($oauthState['state']));
+        $this->assertSame(40, strlen($authorizationParameters['state']));
         $this->assertSame(86, strlen($oauthState['code_verifier']));
 
         $challenge = rtrim(
@@ -67,15 +69,22 @@ class MercadoPagoSellerAccountTest extends TestCase
         );
         $this->assertSame($challenge, $authorizationParameters['code_challenge']);
 
+        Auth::logout();
+
         $this->get(route('seller.mercado-pago.callback', [
             'code' => 'authorization-code',
-            'state' => $oauthState['state'],
+            'state' => $authorizationParameters['state'],
         ]))
             ->assertRedirect(route('seller.index'))
             ->assertSessionHas('success');
 
+        $this->assertAuthenticatedAs($sellerUser);
+        $this->assertFalse(Cache::has('mercado_pago_oauth:' . $authorizationParameters['state']));
+
         $seller = Seller::query()->where('user_id', $sellerUser->id)->firstOrFail();
         $this->assertSame('987654', $seller->mercado_pago_user_id);
+        $this->assertSame('TEST-public-key', $seller->mercado_pago_public_key);
+        $this->assertNotNull($seller->mercado_pago_connected_at);
         $this->assertSame('connected-access-token', $seller->mercado_pago_access_token);
         $this->assertSame('connected-refresh-token', $seller->mercado_pago_refresh_token);
         $this->assertNotSame(
@@ -85,12 +94,82 @@ class MercadoPagoSellerAccountTest extends TestCase
 
         Http::assertSent(fn (ClientRequest $request): bool =>
             $request->url() === 'https://api.mercadopago.com/oauth/token'
+            && str_contains($request->header('Content-Type')[0] ?? '', 'application/x-www-form-urlencoded')
             && $request['grant_type'] === 'authorization_code'
             && $request['code'] === 'authorization-code'
             && $request['code_verifier'] === $oauthState['code_verifier']
             && $request['redirect_uri'] === config('services.mercado_pago.oauth_redirect_uri')
             && $request['test_token'] === 'true'
         );
+    }
+
+    public function test_callback_without_valid_oauth_session_is_forbidden(): void
+    {
+        $this->get(route('seller.mercado-pago.callback', [
+            'code' => 'authorization-code',
+            'state' => 'invalid-state',
+        ]))->assertForbidden();
+
+        $this->assertGuest();
+    }
+
+    public function test_mercado_pago_account_cannot_be_connected_to_two_sellers(): void
+    {
+        $firstSellerUser = User::factory()->create();
+        $firstSeller = Seller::create([
+            'user_id' => $firstSellerUser->id,
+            'name' => $firstSellerUser->name,
+        ]);
+        $firstSeller->forceFill(['mercado_pago_user_id' => '987654'])->save();
+
+        $secondSellerUser = User::factory()->create();
+        $secondSeller = Seller::create([
+            'user_id' => $secondSellerUser->id,
+            'name' => $secondSellerUser->name,
+        ]);
+
+        Http::fake([
+            'api.mercadopago.com/oauth/token' => Http::response([
+                'user_id' => 987654,
+                'public_key' => 'TEST-public-key',
+                'access_token' => 'connected-access-token',
+                'refresh_token' => 'connected-refresh-token',
+                'expires_in' => 21600,
+            ]),
+        ]);
+
+        $connectResponse = $this->actingAs($secondSellerUser)
+            ->get(route('seller.mercado-pago.connect'))
+            ->assertRedirect();
+        $authorizationUrl = $connectResponse->headers->get('Location');
+        parse_str((string) parse_url($authorizationUrl, PHP_URL_QUERY), $authorizationParameters);
+
+        $this->get(route('seller.mercado-pago.callback', [
+            'code' => 'authorization-code',
+            'state' => $authorizationParameters['state'],
+        ]))
+            ->assertRedirect(route('seller.index'))
+            ->assertSessionHas('error', 'Esta conta Mercado Pago já está vinculada a outro vendedor.');
+
+        $this->assertSame('987654', $firstSeller->fresh()->mercado_pago_user_id);
+        $this->assertNull($secondSeller->fresh()->mercado_pago_user_id);
+    }
+
+    public function test_oauth_callback_state_can_only_be_used_once(): void
+    {
+        $sellerUser = User::factory()->create();
+
+        Cache::put('mercado_pago_oauth:valid-state', [
+            'code_verifier' => 'code-verifier',
+            'user_id' => $sellerUser->id,
+        ], now()->addMinutes(10));
+
+        $this->get(route('seller.mercado-pago.callback', ['state' => 'valid-state']))
+            ->assertRedirect(route('seller.index'))
+            ->assertSessionHas('error');
+
+        $this->get(route('seller.mercado-pago.callback', ['state' => 'valid-state']))
+            ->assertForbidden();
     }
 
     public function test_expired_access_token_is_refreshed_and_rotates_both_tokens(): void
@@ -105,7 +184,9 @@ class MercadoPagoSellerAccountTest extends TestCase
             'mercado_pago_access_token' => 'expired-access-token',
             'mercado_pago_refresh_token' => 'old-refresh-token',
             'mercado_pago_expires_at' => now()->subMinute(),
+            'mercado_pago_connected_at' => now()->subDay(),
         ])->save();
+        $originalConnectedAt = $seller->mercado_pago_connected_at;
 
         Http::fake([
             'api.mercadopago.com/oauth/token' => Http::response([
@@ -123,6 +204,7 @@ class MercadoPagoSellerAccountTest extends TestCase
         $seller->refresh();
         $this->assertSame('rotated-refresh-token', $seller->mercado_pago_refresh_token);
         $this->assertTrue($seller->mercado_pago_expires_at->isFuture());
+        $this->assertTrue($originalConnectedAt->equalTo($seller->mercado_pago_connected_at));
 
         Http::assertSent(fn (ClientRequest $request): bool =>
             $request->url() === 'https://api.mercadopago.com/oauth/token'

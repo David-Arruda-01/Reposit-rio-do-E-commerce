@@ -9,6 +9,7 @@ class Order extends Model
     protected $fillable = [
         'user_id',
         'total_amount',
+        'marketplace_fee',
         'payment_method',
         'payment_reference',
         'mercado_pago_preference_id',
@@ -23,6 +24,7 @@ class Order extends Model
 
     protected $casts = [
         'total_amount' => 'decimal:2',
+        'marketplace_fee' => 'decimal:2',
         'shipped_at' => 'datetime',
         'estimated_delivery_at' => 'date',
         'refunded_at' => 'datetime',

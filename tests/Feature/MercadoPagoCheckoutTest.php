@@ -7,9 +7,11 @@ use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Product;
 use App\Models\Seller;
+use App\Models\Service;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request as ClientRequest;
+use App\Services\MarketplaceCommissionService;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
@@ -64,6 +66,7 @@ class MercadoPagoCheckoutTest extends TestCase
             ]);
 
         $this->assertSame('pago', $order->fresh()->status);
+        $this->assertSame('2.00', $order->fresh()->marketplace_fee);
         $this->assertSame(3, $product->fresh()->stock);
         Http::assertSentCount(1);
         Http::assertSent(fn (ClientRequest $request): bool =>
@@ -72,6 +75,7 @@ class MercadoPagoCheckoutTest extends TestCase
             && $request->hasHeader('X-Idempotency-Key', $idempotencyKey)
             && $request['external_reference'] === (string) $order->id
             && $request['transaction_amount'] === 100.0
+            && $request['application_fee'] === 2.0
             && $request['token'] === 'brick-card-token'
             && $request['notification_url'] === 'https://shop-test.ngrok-free.app/api/mercado-pago/webhook'
         );
@@ -141,6 +145,38 @@ class MercadoPagoCheckoutTest extends TestCase
 
         $this->assertSame('nao_pago', $order->fresh()->status);
         $this->assertSame(5, $product->fresh()->stock);
+    }
+
+    public function test_marketplace_commission_uses_service_items_as_well_as_products(): void
+    {
+        [, $order] = $this->createPendingOrder();
+        $sellerUserId = $order->items()->value('seller_id');
+        $seller = Seller::query()->where('user_id', $sellerUserId)->firstOrFail();
+        $service = Service::create([
+            'category_id' => Category::query()->firstOrCreate(['nome' => 'Categoria para teste'])->id,
+            'user_id' => $sellerUserId,
+            'seller_id' => $seller->id,
+            'name' => 'Serviço de teste',
+            'description' => 'Serviço para teste da comissão',
+            'price' => 50.00,
+        ]);
+
+        OrderItem::create([
+            'order_id' => $order->id,
+            'service_id' => $service->id,
+            'seller_id' => $sellerUserId,
+            'quantity' => 1,
+            'unit_price' => 50.00,
+            'status_delivery' => 'processing',
+            'itemable_type' => 'Service',
+            'itemable_id' => $service->id,
+        ]);
+        $order->update(['total_amount' => 150.00]);
+
+        $fee = app(MarketplaceCommissionService::class)->calculateAndPersist($order);
+
+        $this->assertSame(3.0, $fee);
+        $this->assertSame('3.00', $order->fresh()->marketplace_fee);
     }
 
     private function signedWebhookHeaders(string $paymentId): array

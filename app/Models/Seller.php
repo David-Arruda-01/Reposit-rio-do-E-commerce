@@ -20,6 +20,7 @@ class Seller extends Model
             'mercado_pago_access_token' => 'encrypted',
             'mercado_pago_refresh_token' => 'encrypted',
             'mercado_pago_expires_at' => 'datetime',
+            'mercado_pago_connected_at' => 'datetime',
         ];
     }
 

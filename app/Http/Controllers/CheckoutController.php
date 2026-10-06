@@ -7,6 +7,7 @@ use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Product;
 use App\Models\Service;
+use App\Services\MarketplaceCommissionService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -16,7 +17,7 @@ use Throwable;
 
 class CheckoutController extends Controller
 {
-    public function process(Request $request)
+    public function process(Request $request, MarketplaceCommissionService $commission)
     {
         abort_unless(app()->environment(['local', 'testing']), 404);
 
@@ -83,7 +84,7 @@ class CheckoutController extends Controller
 
         try {
             // Usamos Transaction para garantir integridade dos dados
-            DB::transaction(function () use ($cartItems, $total, $paymentMethod, $userId, &$orderId) {
+            DB::transaction(function () use ($cartItems, $total, $paymentMethod, $userId, $commission, &$orderId) {
 
                 $status = 'nao_pago';
 
@@ -128,6 +129,8 @@ class CheckoutController extends Controller
                         'itemable_id'     => $realItem->id,
                     ]);
                 }
+
+                $commission->calculateAndPersist($order);
 
                 // 3. Remove apenas os itens incluídos neste pedido
                 CartItem::where('user_id', $userId)

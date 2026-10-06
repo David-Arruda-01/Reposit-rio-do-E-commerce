@@ -37,6 +37,7 @@ class LocalPaymentSimulationTest extends TestCase
 
         $checkoutResponse->assertRedirect(route('payment.checkout', $order));
         $this->assertSame('nao_pago', $order->status);
+        $this->assertSame('2.00', $order->marketplace_fee);
         $this->assertSame(5, $product->fresh()->stock);
 
         $this->actingAs($buyer)
