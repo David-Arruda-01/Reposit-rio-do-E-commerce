@@ -54,6 +54,39 @@ class MercadoPagoConnectionController extends Controller
         return redirect()->away($authorizationUrl);
     }
 
+    public function disconnect()
+    {
+        $seller = Seller::query()->where('user_id', Auth::id())->first();
+
+        if (!$seller) {
+            return redirect()->back()->with('status', 'A conta Mercado Pago já está desconectada.');
+        }
+
+        $wasConnected = $seller->mercado_pago_user_id !== null
+            && $seller->mercado_pago_user_id !== '';
+
+        $seller->forceFill([
+            'mercado_pago_user_id' => null,
+            'mercado_pago_public_key' => null,
+            'mercado_pago_access_token' => null,
+            'mercado_pago_refresh_token' => null,
+            'mercado_pago_expires_at' => null,
+            'mercado_pago_connected_at' => null,
+        ])->save();
+
+        if ($wasConnected) {
+            Log::info('Conta Mercado Pago desconectada pelo vendedor', [
+                'user_id' => Auth::id(),
+                'seller_id' => $seller->id,
+            ]);
+        }
+
+        return redirect()->back()->with(
+            'status',
+            'Dados da conexão removidos desta loja. A autorização na sua conta Mercado Pago não foi alterada.'
+        );
+    }
+
     public function callback(Request $request, MercadoPagoOAuthService $oauth)
     {
         $state = $request->query('state');

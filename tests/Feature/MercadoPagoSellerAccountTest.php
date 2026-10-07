@@ -172,6 +172,79 @@ class MercadoPagoSellerAccountTest extends TestCase
             ->assertForbidden();
     }
 
+    public function test_seller_can_disconnect_mercado_pago_from_seller_dashboard(): void
+    {
+        $sellerUser = User::factory()->create();
+        $seller = Seller::create([
+            'user_id' => $sellerUser->id,
+            'name' => $sellerUser->name,
+        ]);
+        $seller->forceFill([
+            'mercado_pago_user_id' => '987654',
+            'mercado_pago_public_key' => 'TEST-public-key',
+            'mercado_pago_access_token' => 'seller-access-token',
+            'mercado_pago_refresh_token' => 'seller-refresh-token',
+            'mercado_pago_expires_at' => now()->addHour(),
+            'mercado_pago_connected_at' => now(),
+        ])->save();
+
+        $this->actingAs($sellerUser)
+            ->get(route('seller.index'))
+            ->assertOk()
+            ->assertSee('Conta Conectada')
+            ->assertSee('Gerenciar conta')
+            ->assertSee('Reconectar conta')
+            ->assertSee('Desconectar conta')
+            ->assertSee('As orientações estão nos')
+            ->assertSee(route('terms'));
+
+        $this->actingAs($sellerUser)
+            ->delete(route('seller.mercado-pago.disconnect'))
+            ->assertRedirect()
+            ->assertSessionHas(
+                'status',
+                'Dados da conexão removidos desta loja. A autorização na sua conta Mercado Pago não foi alterada.'
+            );
+
+        $seller->refresh();
+        $this->assertSame($sellerUser->id, $seller->user_id);
+        $this->assertNull($seller->mercado_pago_user_id);
+        $this->assertNull($seller->mercado_pago_public_key);
+        $this->assertNull($seller->mercado_pago_access_token);
+        $this->assertNull($seller->mercado_pago_refresh_token);
+        $this->assertNull($seller->mercado_pago_expires_at);
+        $this->assertNull($seller->mercado_pago_connected_at);
+
+        $this->actingAs($sellerUser->fresh())
+            ->get(route('seller.index'))
+            ->assertOk()
+            ->assertSee('Conta Desconectada')
+            ->assertSee('As orientações estão nos')
+            ->assertSee('Conectar conta')
+            ->assertSee('Desconectar conta')
+            ->assertSee('disabled');
+    }
+
+    public function test_terms_explain_how_to_revoke_mercado_pago_authorization(): void
+    {
+        $this->get(route('terms'))
+            ->assertOk()
+            ->assertSee('Conexão com o Mercado Pago')
+            ->assertSee('Desconectar conta')
+            ->assertSee('Aplicativos autorizados')
+            ->assertSee('revogar ou remover o acesso');
+    }
+
+    public function test_disconnecting_when_no_mercado_pago_account_is_connected_is_safe(): void
+    {
+        $sellerUser = User::factory()->create();
+
+        $this->actingAs($sellerUser)
+            ->delete(route('seller.mercado-pago.disconnect'))
+            ->assertRedirect()
+            ->assertSessionHas('status', 'A conta Mercado Pago já está desconectada.');
+    }
+
     public function test_expired_access_token_is_refreshed_and_rotates_both_tokens(): void
     {
         $sellerUser = User::factory()->create();

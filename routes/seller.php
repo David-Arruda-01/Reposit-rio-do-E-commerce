@@ -16,6 +16,8 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/seller', [SellerController::class, 'index'])->name('seller.index');
     Route::get('/seller/mercado-pago/connect', [MercadoPagoConnectionController::class, 'connect'])
         ->name('seller.mercado-pago.connect');
+    Route::delete('/seller/mercado-pago/disconnect', [MercadoPagoConnectionController::class, 'disconnect'])
+        ->name('seller.mercado-pago.disconnect');
     Route::post('/seller/orders/{order}/refund', [SellerRefundController::class, 'refund'])
         ->name('seller.orders.refund');
     Route::get('/seller/create', [SellerController::class, 'create'])->name('seller.create');

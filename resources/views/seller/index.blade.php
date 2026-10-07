@@ -20,21 +20,69 @@
                 {{ session('error') }}
             </div>
             @endif
+            @if (session('status'))
+            <div class="p-4 bg-green-100 border border-green-400 text-green-700 rounded-md" role="status">
+                {{ session('status') }}
+            </div>
+            @endif
 
             <section class="flex flex-col gap-4 rounded-lg border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-700 dark:bg-gray-800 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                     <h3 class="font-bold text-gray-800 dark:text-gray-200">Conta Mercado Pago</h3>
-                    <p class="text-green-600 dark:text-green-400">
-                        {{ $seller->mercado_pago_user_id ? 'Conta conectada ao Mercado Pago.' : 'Conecte sua conta para receber pagamentos e gerenciar estornos.' }}
+                    <p class="{{ $seller->mercado_pago_user_id ? 'text-green-600 dark:text-green-400' : 'text-gray-600 dark:text-gray-400' }}"
+                       role="status">
+                        {{ $seller->mercado_pago_user_id ? 'Conta Conectada' : 'Conta Desconectada' }}
                     </p>
                 </div>
-                <a
-                    href="{{ route('seller.mercado-pago.connect') }}"
-                    class="font-bold text-gray-800 dark:text-gray-200" {{ $seller->mercado_pago_user_id ? 'bg-gray-700 hover:bg-gray-800' : 'bg-indigo-600 hover:bg-indigo-700' }} px-4 py-2 text-sm font-semibold text-white transition">
-                    {{ $seller->mercado_pago_user_id ? 'Conta Conectada.' : 'Conectar Mercado Pago.' }}
-                </a>
+                <div class="relative" x-data="{ open: false }" @click.outside="open = false" @keydown.escape.window="open = false">
+                    <button
+                        type="button"
+                        @click="open = !open"
+                        :aria-expanded="open.toString()"
+                        aria-haspopup="true"
+                        class="inline-flex items-center gap-2 rounded-md bg-indigo-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2">
+                        Gerenciar conta
+                        <svg class="h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                            <path fill-rule="evenodd" d="M5.22 7.22a.75.75 0 0 1 1.06 0L10 10.94l3.72-3.72a.75.75 0 1 1 1.06 1.06l-4.25 4.25a.75.75 0 0 1-1.06 0L5.22 8.28a.75.75 0 0 1 0-1.06Z" clip-rule="evenodd" />
+                        </svg>
+                    </button>
+
+                    <div
+                        x-cloak
+                        x-show="open"
+                        x-transition:enter="transition ease-out duration-100"
+                        x-transition:enter-start="transform opacity-0 scale-95"
+                        x-transition:enter-end="transform opacity-100 scale-100"
+                        x-transition:leave="transition ease-in duration-75"
+                        x-transition:leave-start="transform opacity-100 scale-100"
+                        x-transition:leave-end="transform opacity-0 scale-95"
+                        class="absolute end-0 z-50 mt-2 w-56 origin-top-right rounded-md bg-white py-1 shadow-lg ring-1 ring-black ring-opacity-5 dark:bg-gray-700"
+                        role="menu"
+                        aria-label="Gerenciar conta Mercado Pago">
+                        <a
+                            href="{{ route('seller.mercado-pago.connect') }}"
+                            class="block w-full px-4 py-2 text-start text-sm text-gray-700 transition hover:bg-gray-100 focus:bg-gray-100 focus:outline-none dark:text-gray-200 dark:hover:bg-gray-600 dark:focus:bg-gray-600"
+                            role="menuitem">
+                            {{ $seller->mercado_pago_user_id ? 'Reconectar conta' : 'Conectar conta' }}
+                        </a>
+                        <form method="POST" action="{{ route('seller.mercado-pago.disconnect') }}">
+                            @csrf
+                            @method('DELETE')
+                            <button
+                                type="submit"
+                                @disabled(!$seller->mercado_pago_user_id)
+                                class="block w-full px-4 py-2 text-start text-sm text-red-700 transition hover:bg-gray-100 focus:bg-gray-100 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50 dark:text-red-300 dark:hover:bg-gray-600 dark:focus:bg-gray-600"
+                                role="menuitem">
+                                Desconectar conta
+                            </button>
+                        </form>
+                    </div>
+                </div>
             </section>
 
+            <aside class="rounded-lg border border-blue-200 bg-blue-50 p-4 text-sm text-blue-900 dark:border-blue-800 dark:bg-blue-900/20 dark:text-blue-100">
+                As orientações estão nos <a href="{{ route('terms') }}" class="font-semibold underline hover:text-blue-700 dark:hover:text-blue-200">termos de uso</a>.
+            </aside>
 
             {{-- ========================================================= --}}
             {{-- CABEÇALHO --}}

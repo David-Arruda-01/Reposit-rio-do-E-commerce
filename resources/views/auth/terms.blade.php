@@ -52,6 +52,16 @@
                         Seus dados pessoais serão armazenados com segurança e utilizados estritamente para o processamento de pedidos, navegação e autenticação dentro da aplicação.
                     </p>
                 </section>
+
+                <section>
+                    <h2 class="text-lg font-semibold text-gray-800 dark:text-gray-200 mb-2">6. Conexão com o Mercado Pago</h2>
+                    <p>
+                        Ao conectar sua conta Mercado Pago à plataforma, você autoriza o uso dos dados necessários para processar pagamentos relacionados às suas vendas. A opção “Desconectar conta” no painel do vendedor remove desta loja o identificador da conta, a chave pública e os tokens armazenados, mas não revoga a autorização concedida diretamente ao aplicativo no Mercado Pago.
+                    </p>
+                    <p class="mt-2">
+                        Para revogar essa autorização, acesse a conta Mercado Pago que foi conectada, abra a área de <strong>Aplicativos autorizados</strong> nas configurações da conta, localize o aplicativo desta loja e selecione a opção para revogar ou remover o acesso. A nomenclatura e a localização dessas opções podem variar conforme a conta e a versão do Mercado Pago.
+                    </p>
+                </section>
             </div>
 
             <!-- Botão de Voltar ao Cadastro/Login -->
