@@ -13,6 +13,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request as ClientRequest;
 use App\Services\MarketplaceCommissionService;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Tests\TestCase;
 
 class MercadoPagoCheckoutTest extends TestCase
@@ -25,8 +26,8 @@ class MercadoPagoCheckoutTest extends TestCase
 
         config([
             'services.mercado_pago.mode' => 'sandbox',
-            'services.mercado_pago.webhook_key' => 'test-webhook-secret',
-            'services.mercado_pago.public_url' => 'https://shop-test.ngrok-free.app',
+            'services.mercado_pago.webhook_secret' => 'test-webhook-secret',
+            'services.mercado_pago.webhook_url' => 'https://shop-test.ngrok-free.app/api/mercado-pago/webhook',
         ]);
     }
 
@@ -79,6 +80,49 @@ class MercadoPagoCheckoutTest extends TestCase
             && $request['token'] === 'brick-card-token'
             && $request['notification_url'] === 'https://shop-test.ngrok-free.app/api/mercado-pago/webhook'
         );
+    }
+
+    public function test_provider_error_diagnostics_are_logged_without_payment_secrets(): void
+    {
+        [$buyer, $order] = $this->createPendingOrder();
+        $this->connectSellerForOrder($order);
+        Log::spy();
+
+        Http::fake([
+            'api.mercadopago.com/v1/payments' => Http::response([
+                'error' => 'bad_request',
+                'message' => 'Invalid users involved',
+                'cause' => [
+                    ['code' => 2034, 'description' => 'Example cause'],
+                ],
+            ], 400),
+        ]);
+
+        $this->actingAs($buyer)
+            ->postJson(route('payment.mercado-pago.pay', $order), [
+                'token' => 'sensitive-card-token',
+                'payment_method_id' => 'visa',
+                'installments' => 1,
+                'payer' => ['email' => 'buyer@example.test'],
+            ], ['X-Idempotency-Key' => '1a2b3c4d-5e6f-4789-8123-456789abcdef'])
+            ->assertUnprocessable()
+            ->assertJson([
+                'message' => 'Não foi possível processar o pagamento. Confira seus dados e tente novamente.',
+            ]);
+
+        Log::shouldHaveReceived('error')
+            ->once()
+            ->withArgs(function (string $message, array $context): bool {
+                $loggedContext = json_encode($context);
+
+                return $message === 'Não foi possível criar pagamento pelo Payment Brick'
+                    && $context['http_status'] === 400
+                    && $context['provider_error'] === 'bad_request'
+                    && $context['provider_message'] === 'Invalid users involved'
+                    && $context['provider_cause_codes'] === ['2034']
+                    && !str_contains($loggedContext, 'sensitive-card-token')
+                    && !str_contains($loggedContext, 'seller-access-token');
+            });
     }
 
     public function test_valid_approved_webhook_confirms_order_and_decrements_stock_once(): void

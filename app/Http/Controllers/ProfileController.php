@@ -31,9 +31,44 @@ class ProfileController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255'],
             'cpf' => ['nullable', 'string', 'max:14'],
-            'phone' => ['nullable', 'string', 'max:20'],
+            'phone' => [
+                'nullable',
+                'string',
+                'max:20',
+                function (string $attribute, mixed $value, \Closure $fail): void {
+                    if (
+                        !\is_string($value)
+                        || !\preg_match('/^\+?[\d\s().-]+$/', $value)
+                    ) {
+                        $fail("Informe um número de telefone válido no campo {$attribute}.");
+
+                        return;
+                    }
+
+                    $digits = $this->phoneDigits($value);
+
+                    if (!\in_array(\strlen($digits), [10, 11], true)) {
+                        $fail('Informe o telefone com DDD.');
+                    }
+                },
+            ],
             'address' => ['nullable', 'string', 'max:255'],
         ]);
+
+        if (!empty($validated['phone'])) {
+            $digits = $this->phoneDigits($validated['phone']);
+
+            $areaCode = \substr($digits, 0, 2);
+            $subscriberNumber = \substr($digits, 2);
+            $splitAt = \strlen($subscriberNumber) === 9 ? 5 : 4;
+
+            $validated['phone'] = \sprintf(
+                '(%s) %s-%s',
+                $areaCode,
+                \substr($subscriberNumber, 0, $splitAt),
+                \substr($subscriberNumber, $splitAt)
+            );
+        }
 
         $user = $request->user();
 
@@ -47,6 +82,20 @@ class ProfileController extends Controller
         $user->save();
 
         return Redirect::route('profile.edit')->with('status', 'profile-updated');
+    }
+
+    private function phoneDigits(string $phone): string
+    {
+        $digits = \preg_replace('/\D/', '', $phone) ?? '';
+
+        if (
+            \in_array(\strlen($digits), [12, 13], true)
+            && \str_starts_with($digits, '55')
+        ) {
+            return \substr($digits, 2);
+        }
+
+        return $digits;
     }
 
     /**

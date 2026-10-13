@@ -43,6 +43,66 @@ class ProfileTest extends TestCase
         $this->assertNull($user->email_verified_at);
     }
 
+    public function test_phone_is_saved_in_brazilian_format(): void
+    {
+        $user = User::factory()->create();
+
+        $response = $this
+            ->actingAs($user)
+            ->patch('/profile', [
+                'name' => $user->name,
+                'email' => $user->email,
+                'phone' => '12912345678',
+            ]);
+
+        $response
+            ->assertSessionHasNoErrors()
+            ->assertRedirect('/profile');
+
+        $this->assertSame('(12) 91234-5678', $user->fresh()->phone);
+    }
+
+    public function test_phone_with_country_code_is_saved_without_country_code(): void
+    {
+        $user = User::factory()->create();
+
+        $response = $this
+            ->actingAs($user)
+            ->patch('/profile', [
+                'name' => $user->name,
+                'email' => $user->email,
+                'phone' => '+55 (12) 91234-5678',
+            ]);
+
+        $response
+            ->assertSessionHasNoErrors()
+            ->assertRedirect('/profile');
+
+        $this->assertSame('(12) 91234-5678', $user->fresh()->phone);
+    }
+
+    public function test_invalid_phone_is_not_saved(): void
+    {
+        $user = User::factory()->create([
+            'phone' => '(12) 91234-5678',
+        ]);
+
+        $response = $this
+            ->actingAs($user)
+            ->from('/profile')
+            ->patch('/profile', [
+                'name' => $user->name,
+                'email' => $user->email,
+                'phone' => '12345',
+            ]);
+
+        $response
+            ->assertSessionHasErrors('phone')
+            ->assertRedirect('/profile');
+
+        $this->assertSame('(12) 91234-5678', $user->fresh()->phone);
+    }
+
     public function test_email_verification_status_is_unchanged_when_the_email_address_is_unchanged(): void
     {
         $user = User::factory()->create();

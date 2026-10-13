@@ -13,7 +13,7 @@ class MercadoPagoGateway
     public function createPayment(
         Order $order,
         array $brickData,
-        string $publicUrl,
+        string $webhookUrl,
         string $idempotencyKey,
         string $accessToken,
         float $applicationFee
@@ -23,8 +23,12 @@ class MercadoPagoGateway
             throw new RuntimeException('O vendedor não possui um Access Token Mercado Pago válido.');
         }
 
-        if (parse_url($publicUrl, PHP_URL_SCHEME) !== 'https' || !parse_url($publicUrl, PHP_URL_HOST)) {
-            throw new RuntimeException('MERCADO_PAGO_PUBLIC_URL deve ser uma URL HTTPS pública.');
+        if (
+            parse_url($webhookUrl, PHP_URL_SCHEME) !== 'https'
+            || !parse_url($webhookUrl, PHP_URL_HOST)
+            || parse_url($webhookUrl, PHP_URL_PATH) !== '/api/mercado-pago/webhook'
+        ) {
+            throw new RuntimeException('MERCADO_PAGO_WEBHOOK deve ser a URL HTTPS pública da rota /api/mercado-pago/webhook.');
         }
 
         $payer = [
@@ -47,7 +51,7 @@ class MercadoPagoGateway
             'payment_method_id' => $brickData['payment_method_id'],
             'payer' => $payer,
             'external_reference' => (string) $order->id,
-            'notification_url' => rtrim($publicUrl, '/') . route('payment.webhook', absolute: false),
+            'notification_url' => $webhookUrl,
         ];
 
         if (!empty($brickData['issuer_id'])) {

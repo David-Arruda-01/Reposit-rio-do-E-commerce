@@ -94,14 +94,14 @@ class PaymentController extends Controller
         }
 
         $applicationFee = $commission->calculateAndPersist($order);
-        $publicUrl = rtrim((string) config('services.mercado_pago.public_url'), '/');
+        $webhookUrl = (string) config('services.mercado_pago.webhook_url');
 
         try {
             $accessToken = $oauth->accessTokenFor($seller);
             $payment = $gateway->createPayment(
                 $order,
                 $brickData,
-                $publicUrl,
+                $webhookUrl,
                 $idempotencyKey,
                 $accessToken,
                 $applicationFee
@@ -124,16 +124,50 @@ class PaymentController extends Controller
                     . '&status=' . urlencode((string) ($payment['status'] ?? 'pending')),
             ]);
         } catch (RequestException | RuntimeException $exception) {
+            $providerDiagnostics = $exception instanceof RequestException
+                ? $this->mercadoPagoErrorDiagnostics($exception)
+                : [];
+
             Log::error('Não foi possível criar pagamento pelo Payment Brick', [
                 'order_id' => $order->id,
                 'exception' => $exception::class,
                 'http_status' => $exception instanceof RequestException ? $exception->response?->status() : null,
+                ...$providerDiagnostics,
             ]);
 
             return response()->json([
                 'message' => 'Não foi possível processar o pagamento. Confira seus dados e tente novamente.',
             ], 422);
         }
+    }
+
+    private function mercadoPagoErrorDiagnostics(RequestException $exception): array
+    {
+        $response = $exception->response;
+        $body = $response?->json();
+
+        if (!is_array($body)) {
+            return [];
+        }
+
+        $diagnostics = [];
+        foreach (['error', 'message'] as $field) {
+            if (is_string($body[$field] ?? null) && $body[$field] !== '') {
+                $diagnostics['provider_' . $field] = substr($body[$field], 0, 200);
+            }
+        }
+
+        $causeCodes = collect($body['cause'] ?? [])
+            ->filter(fn ($cause): bool => is_array($cause) && is_scalar($cause['code'] ?? null))
+            ->map(fn (array $cause): string => substr((string) $cause['code'], 0, 50))
+            ->values()
+            ->all();
+
+        if ($causeCodes !== []) {
+            $diagnostics['provider_cause_codes'] = $causeCodes;
+        }
+
+        return $diagnostics;
     }
 
     public function mercadoPagoReturn(
@@ -248,7 +282,7 @@ class PaymentController extends Controller
 
     private function hasValidMercadoPagoSignature(Request $request, string $paymentId): bool
     {
-        $secret = (string) config('services.mercado_pago.webhook_key');
+        $secret = (string) config('services.mercado_pago.webhook_secret');
         $signatureHeader = (string) $request->header('x-signature');
         $requestId = (string) $request->header('x-request-id');
         $signatureParts = [];

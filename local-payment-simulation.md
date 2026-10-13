@@ -155,32 +155,26 @@ senha
 NgCAQiQaop
 
 usuario teste comprador
-TESTUSER3422842295324959056
+TESTUSER2713917460267079696
+
+o email dele
+test_user_3422842295324959056@testuser.com
 
 senha
-1GeQ2Tf61w
+OH0K263qm4
 
-https://auth.mercadopago.com/authorization?client_id=1331231469600671&response_type=code&platform_id=mp&scope=offline_access&redirect_uri=https%3A%2F%2Fparagraph-disposal-ground.ngrok-free.dev%2Fseller%2Fmercado-pago%2Fcallback&state=kUlpwsCru3v6gCNpap6YrlghNrMq5pPotHMr0P6D&code_challenge=gU-UBa3eDdbvt2yQ8lfm6RDfTkzpXnW9BVdPxjKL3jY&code_challenge_method=S256
+O marketplace
+TESTUSER5063456593349370826
 
-Atualização para amanhã:
+a senha
+9Jr9ecjQCx
 
-colocar um botão de desconectar conta, similar a esse:
+## Atualização para amanhã:
 
-<div x-show="open" x-transition:enter="transition ease-out duration-200" x-transition:enter-start="opacity-0 scale-95" x-transition:enter-end="opacity-100 scale-100" x-transition:leave="transition ease-in duration-75" x-transition:leave-start="opacity-100 scale-100" x-transition:leave-end="opacity-0 scale-95" class="absolute z-50 mt-2 w-48 rounded-md shadow-lg ltr:origin-top-right rtl:origin-top-left end-0" @click="open = false">
+Utilizar o WAHA (WhatsApp HTTP API) para enviar mensagens de notificação de status de pedidos.
 
-<div class="rounded-md ring-1 ring-black ring-opacity-5 py-1 bg-white">
-<a class="block w-full px-4 py-2 text-start text-sm leading-5 text-gray-700 hover:bg-gray-100 focus:outline-none focus:bg-gray-100 transition duration-150 ease-in-out" href="http://e-commerce.test/profile">Profile</a>
-<!-- Meus Pedidos (Comprador) -->
-<a class="block w-full px-4 py-2 text-start text-sm leading-5 text-gray-700 hover:bg-gray-100 focus:outline-none focus:bg-gray-100 transition duration-150 ease-in-out" href="http://e-commerce.test/meus-pedidos">Meus Pedidos</a>
+WAHA (WhatsApp HTTP API) é uma ferramenta open-source, gratuita e auto-hospedada que transforma uma sessão do WhatsApp Web em uma REST API limpa. Ela permite que qualquer aplicativo ou serviço envie e receba mensagens, gerencie sessões e automatize fluxos do WhatsApp sem depender de navegadores pesados ou de custos com APIs oficiais da nuvem.
 
-                        <!-- Minhas Entregas (Vendedor) -->
-                        <a class="block w-full px-4 py-2 text-start text-sm leading-5 text-gray-700 hover:bg-gray-100 focus:outline-none focus:bg-gray-100 transition duration-150 ease-in-out" href="http://e-commerce.test/minhas-entregas">Minhas Entregas</a>
+## Nota
 
-                        <!-- Authentication -->
-                        <form method="POST" action="http://e-commerce.test/logout">
-                            <input type="hidden" name="_token" value="qxppOxKCIkGsKh2lloINvydraoolGiFaaiAg98pl" autocomplete="off">
-                            <a class="block w-full px-4 py-2 text-start text-sm leading-5 text-gray-700 hover:bg-gray-100 focus:outline-none focus:bg-gray-100 transition duration-150 ease-in-out" href="http://e-commerce.test/logout" onclick="event.preventDefault();
-                                                this.closest('form').submit();">Log Out</a>
-                        </form>
-        </div>
-    </div>
+Ao criar um pedido ele não está sendo criado com o seller_id, checkout_group, platform_fee, seller_amount, payment_reference, mercado_pago_preference_id, mercado_pago_idempotency_key, refund_reference, refund_idempotency_key, refunded_at,para registrar a preferencia de pagamento.
