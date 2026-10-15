@@ -74,6 +74,11 @@
                                         📍 {{ $realItem->seller->user->address ?? $realItem->seller->user->endereco ?? 'Não informado' }}
                                     </div>
                                 </div>
+                                <x-whatsapp-chat-link
+                                    :phone="$realItem->seller->user?->phone"
+                                    :message="'Olá! Tenho interesse em ' . $realItem->name . ' e gostaria de tirar uma dúvida antes de comprar.'"
+                                    label="Conversar com o vendedor"
+                                />
                                 @endif
                             </div>
                         </div>

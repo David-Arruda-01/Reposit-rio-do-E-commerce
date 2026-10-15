@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Jobs\SendOrderPaidWhatsAppMessage;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\Seller;
@@ -351,7 +352,9 @@ class PaymentController extends Controller
             return $order;
         }
 
-        return DB::transaction(function () use ($order, $paymentId): Order {
+        $transitionedToPaid = false;
+
+        $updatedOrder = DB::transaction(function () use ($order, $paymentId, &$transitionedToPaid): Order {
             $lockedOrder = Order::query()
                 ->with('items')
                 ->lockForUpdate()
@@ -360,6 +363,8 @@ class PaymentController extends Controller
             if ($lockedOrder->status === 'pago') {
                 return $lockedOrder;
             }
+
+            $transitionedToPaid = $lockedOrder->status === 'nao_pago';
 
             $quantitiesByProduct = $lockedOrder->items
                 ->whereNotNull('product_id')
@@ -400,6 +405,27 @@ class PaymentController extends Controller
 
             return $lockedOrder;
         });
+
+        if ($transitionedToPaid) {
+            $this->queueOrderPaidWhatsAppMessages($updatedOrder);
+        }
+
+        return $updatedOrder;
+    }
+
+    private function queueOrderPaidWhatsAppMessages(Order $order): void
+    {
+        $recipientIds = $order->items()
+            ->whereNotNull('seller_id')
+            ->pluck('seller_id')
+            ->push($order->user_id)
+            ->unique()
+            ->values();
+
+        foreach ($recipientIds as $recipientId) {
+            SendOrderPaidWhatsAppMessage::dispatch($order->id, (int) $recipientId)
+                ->afterCommit();
+        }
     }
 
     private function sellerForOrder(Order $order): Seller
@@ -461,7 +487,9 @@ class PaymentController extends Controller
         ]);
 
         try {
-            $result = DB::transaction(function () use ($order, $statusCode, $scenario): array {
+            $transitionedToPaid = false;
+
+            $result = DB::transaction(function () use ($order, $statusCode, $scenario, &$transitionedToPaid): array {
                 $lockedOrder = Order::query()
                     ->with('items')
                     ->lockForUpdate()
@@ -532,6 +560,7 @@ class PaymentController extends Controller
                     $products->get((int) $productId)->decrement('stock', $quantity);
                 }
 
+                $transitionedToPaid = $lockedOrder->status === 'nao_pago';
                 $paymentReference = 'LOCAL-SIM-ORDER-' . $lockedOrder->id;
                 $lockedOrder->update([
                     'status' => 'pago',
@@ -548,6 +577,10 @@ class PaymentController extends Controller
                     'redirect' => route('payment.success', $lockedOrder, false),
                 ];
             });
+
+            if ($transitionedToPaid) {
+                $this->queueOrderPaidWhatsAppMessages($order->fresh());
+            }
         } catch (ValidationException $exception) {
             Log::warning('Validação de negócio da simulação de pagamento falhou', [
                 'order_id' => $order->id,

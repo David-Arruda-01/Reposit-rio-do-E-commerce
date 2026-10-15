@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Jobs\SendOrderPaidWhatsAppMessage;
 use App\Models\CartItem;
 use App\Models\Category;
 use App\Models\Order;
@@ -10,11 +11,19 @@ use App\Models\Product;
 use App\Models\Seller;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Queue;
 use Tests\TestCase;
 
 class LocalPaymentSimulationTest extends TestCase
 {
     use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        Queue::fake();
+    }
 
     public function test_checkout_keeps_stock_until_local_payment_is_confirmed(): void
     {
@@ -85,7 +94,6 @@ class LocalPaymentSimulationTest extends TestCase
     public function test_apro_marks_order_paid_and_decrements_stock_once(): void
     {
         [$buyer, $order, $product] = $this->createPendingOrder(stock: 5, quantity: 2);
-
         $this->actingAs($buyer)
             ->postJson(route('payment.simulate', $order), ['status_code' => 'APRO'])
             ->assertOk()
@@ -100,6 +108,7 @@ class LocalPaymentSimulationTest extends TestCase
         $this->assertSame('pago', $order->fresh()->status);
         $this->assertSame('LOCAL-SIM-ORDER-' . $order->id, $order->fresh()->payment_reference);
         $this->assertSame(3, $product->fresh()->stock);
+        Queue::assertPushed(SendOrderPaidWhatsAppMessage::class, 2);
 
         $this->actingAs($buyer)
             ->postJson(route('payment.simulate', $order), ['status_code' => 'APRO'])
@@ -107,6 +116,7 @@ class LocalPaymentSimulationTest extends TestCase
             ->assertJson(['id' => 'LOCAL-SIM-ORDER-' . $order->id, 'paid' => true]);
 
         $this->assertSame(3, $product->fresh()->stock);
+        Queue::assertPushed(SendOrderPaidWhatsAppMessage::class, 2);
     }
 
     #[\PHPUnit\Framework\Attributes\DataProvider('nonApprovalStatuses')]

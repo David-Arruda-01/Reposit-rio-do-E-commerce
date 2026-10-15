@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Jobs\SendOrderPaidWhatsAppMessage;
 use App\Models\Category;
 use App\Models\Order;
 use App\Models\OrderItem;
@@ -14,6 +15,7 @@ use Illuminate\Http\Client\Request as ClientRequest;
 use App\Services\MarketplaceCommissionService;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Queue;
 use Tests\TestCase;
 
 class MercadoPagoCheckoutTest extends TestCase
@@ -23,6 +25,8 @@ class MercadoPagoCheckoutTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+
+        Queue::fake();
 
         config([
             'services.mercado_pago.mode' => 'sandbox',
@@ -69,6 +73,7 @@ class MercadoPagoCheckoutTest extends TestCase
         $this->assertSame('pago', $order->fresh()->status);
         $this->assertSame('2.00', $order->fresh()->marketplace_fee);
         $this->assertSame(3, $product->fresh()->stock);
+        Queue::assertPushed(SendOrderPaidWhatsAppMessage::class, 2);
         Http::assertSentCount(1);
         Http::assertSent(fn (ClientRequest $request): bool =>
             $request->url() === 'https://api.mercadopago.com/v1/payments'
@@ -151,6 +156,7 @@ class MercadoPagoCheckoutTest extends TestCase
         $this->assertSame('pago', $order->fresh()->status);
         $this->assertSame('987654321', $order->fresh()->payment_reference);
         $this->assertSame(3, $product->fresh()->stock);
+        Queue::assertPushed(SendOrderPaidWhatsAppMessage::class, 2);
         Http::assertSentCount(2);
     }
 

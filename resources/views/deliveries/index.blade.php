@@ -356,6 +356,13 @@
 
                                     </div>
 
+                                    @if($delivery->order)
+                                        <x-whatsapp-chat-link
+                                            :phone="$delivery->order->user?->phone"
+                                            :message="'Olá! Estou entrando em contato sobre o pedido #' . $delivery->order->id . '.'"
+                                            label="Conversar com o comprador"
+                                        />
+                                    @endif
 
                                 </div>
 

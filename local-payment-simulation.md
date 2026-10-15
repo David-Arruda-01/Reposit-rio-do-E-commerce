@@ -169,11 +169,38 @@ TESTUSER5063456593349370826
 a senha
 9Jr9ecjQCx
 
-## Atualização para amanhã:
+## Notificações de pagamento pelo WAHA
 
-Utilizar o WAHA (WhatsApp HTTP API) para enviar mensagens de notificação de status de pedidos.
+## Comando do waha para rodar localmente:
 
-WAHA (WhatsApp HTTP API) é uma ferramenta open-source, gratuita e auto-hospedada que transforma uma sessão do WhatsApp Web em uma REST API limpa. Ela permite que qualquer aplicativo ou serviço envie e receba mensagens, gerencie sessões e automatize fluxos do WhatsApp sem depender de navegadores pesados ou de custos com APIs oficiais da nuvem.
+docker start waha-local
+
+php artisan queue:work --tries=5 --timeout=15
+
+Quando um pedido muda de `nao_pago` para `pago`, a aplicação enfileira uma mensagem para o comprador e outra para o vendedor: `pagamento do pedido {id} realizado com sucesso`. O envio acontece depois da confirmação do pagamento, tanto no fluxo do Mercado Pago quanto na simulação local. Reprocessar uma confirmação já aplicada não cria novas mensagens.
+
+O WAHA deve estar em execução, com uma sessão do WhatsApp autenticada pelo QR code. Configure no `.env`:
+
+```dotenv
+WAHA_BASE_URL=http://127.0.0.1:3000
+WAHA_API_KEY=<chave-configurada-no-waha>
+WAHA_SESSION=default
+WAHA_TIMEOUT=10
+```
+
+WAHA_DASHBOARD_USERNAME=admin
+WAHA_DASHBOARD_PASSWORD=91578408e7224fc2902ffccc276dbbf4
+
+Se a autenticação por API key estiver habilitada no WAHA, `WAHA_API_KEY` deve conter a mesma chave. Mantenha essa chave apenas no `.env`, nunca no repositório. Depois de alterar as variáveis, atualize a configuração e mantenha um worker ativo:
+
+```powershell
+php artisan config:clear
+php artisan queue:work --tries=5 --timeout=15
+```
+
+O comprador e o vendedor precisam ter números brasileiros válidos cadastrados no campo **Telefone / WhatsApp** do perfil. O campo já aceita números com DDD; a aplicação os converte para o formato internacional usado pelo WAHA. Sem telefone válido, o envio é ignorado e registrado no log da aplicação. Falhas de comunicação com o WAHA são registradas e a fila tenta novamente.
+
+O envio usa o endpoint [`POST /api/sendText` da API do WAHA](https://waha.devlike.pro/docs/how-to/send-messages/).
 
 ## Nota
 

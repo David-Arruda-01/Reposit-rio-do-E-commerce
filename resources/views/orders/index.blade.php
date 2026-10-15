@@ -299,6 +299,12 @@
 
                                         </div>
 
+                                        <x-whatsapp-chat-link
+                                            :phone="$item->seller?->phone"
+                                            :message="'Olá! Gostaria de conversar sobre o pedido #' . $order->id . '.'"
+                                            label="Conversar com o vendedor"
+                                        />
+
                                     </div>
 
                                 </div>

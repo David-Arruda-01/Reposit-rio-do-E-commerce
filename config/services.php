@@ -34,6 +34,13 @@ return [
         ],
     ],
 
+    'waha' => [
+        'base_url' => env('WAHA_BASE_URL'),
+        'api_key' => env('WAHA_API_KEY'),
+        'session' => env('WAHA_SESSION', 'default'),
+        'timeout' => (int) env('WAHA_TIMEOUT', 10),
+    ],
+
     'mercado_pago' => [
         'mode' => env('MERCADO_PAGO_MODE', 'sandbox'),
         'public_key' => env('MERCADO_PAGO_PUBLIC_KEY'),
