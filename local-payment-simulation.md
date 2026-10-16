@@ -171,6 +171,11 @@ a senha
 
 ## Notificações de pagamento pelo WAHA
 
+Abra no navegador: http://127.0.0.1:3000/dashboard
+
+Se pedir usuário e senha, consulte WAHA_DASHBOARD_USERNAME e WAHA_DASHBOARD_PASSWORD no arquivo local docker\waha.env.
+Não compartilhe esses valores.
+
 ## Configuração local do WAHA
 
 O arquivo `docker/docker-compose.yml` define o container WAHA e mantém os dados da sessão no volume persistente `waha_sessions`. A configuração local com credenciais fica em `docker/waha.env`, ignorada pelo Git. Para preparar uma nova instalação, copie `docker/waha.env.example` para `docker/waha.env` e defina chaves longas e aleatórias. O `WAHA_API_KEY` deve ser igual ao `WAHA_API_KEY` do `.env` do Laravel.
