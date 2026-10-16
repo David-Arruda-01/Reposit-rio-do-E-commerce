@@ -171,11 +171,34 @@ a senha
 
 ## Notificações de pagamento pelo WAHA
 
-## Comando do waha para rodar localmente:
+## Configuração local do WAHA
 
-docker start waha-local
+O arquivo `docker/docker-compose.yml` define o container WAHA e mantém os dados da sessão no volume persistente `waha_sessions`. A configuração local com credenciais fica em `docker/waha.env`, ignorada pelo Git. Para preparar uma nova instalação, copie `docker/waha.env.example` para `docker/waha.env` e defina chaves longas e aleatórias. O `WAHA_API_KEY` deve ser igual ao `WAHA_API_KEY` do `.env` do Laravel.
 
+Na raiz do projeto, inicie o WAHA com:
+
+```powershell
+docker compose -f docker\docker-compose.yml up -d
+```
+
+Se o container `waha-local` já tiver sido criado manualmente, remova somente o container antes da primeira inicialização pelo Compose. A sessão continua no volume `waha_sessions`:
+
+```powershell
+docker rm -f waha-local
+docker compose -f docker\docker-compose.yml up -d
+```
+
+Para parar o serviço sem apagar os dados da sessão:
+
+```powershell
+docker compose -f docker\docker-compose.yml stop
+```
+
+O worker das notificações Laravel é um processo separado e deve continuar em execução:
+
+```powershell
 php artisan queue:work --tries=5 --timeout=15
+```
 
 Quando um pedido muda de `nao_pago` para `pago`, a aplicação enfileira uma mensagem para o comprador e outra para o vendedor: `pagamento do pedido {id} realizado com sucesso`. O envio acontece depois da confirmação do pagamento, tanto no fluxo do Mercado Pago quanto na simulação local. Reprocessar uma confirmação já aplicada não cria novas mensagens.
 
@@ -188,10 +211,7 @@ WAHA_SESSION=default
 WAHA_TIMEOUT=10
 ```
 
-WAHA_DASHBOARD_USERNAME=admin
-WAHA_DASHBOARD_PASSWORD=91578408e7224fc2902ffccc276dbbf4
-
-Se a autenticação por API key estiver habilitada no WAHA, `WAHA_API_KEY` deve conter a mesma chave. Mantenha essa chave apenas no `.env`, nunca no repositório. Depois de alterar as variáveis, atualize a configuração e mantenha um worker ativo:
+Se a autenticação por API key estiver habilitada no WAHA, `WAHA_API_KEY` deve conter a mesma chave no `.env` do Laravel e em `docker/waha.env`. Esses arquivos são locais e não devem ser adicionados ao repositório. Depois de alterar as variáveis do Laravel, atualize a configuração e mantenha um worker ativo:
 
 ```powershell
 php artisan config:clear
