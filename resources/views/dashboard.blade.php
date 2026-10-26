@@ -62,7 +62,11 @@
                 $details['Local de atendimento'] = $product->localAtendimento;
                 } else {
                 $details['Estoque'] = $product->stock;
-                $details['Peso'] = $product->peso !== null ? $product->peso . ' kg' : 'Não informado';
+                $peso = $product->getRawOriginal('peso');
+                $pesoFormatado = $peso !== null
+                ? rtrim(rtrim(number_format((float) $peso, 3, ',', '.'), '0'), ',')
+                : null;
+                $details['Peso'] = $pesoFormatado !== null ? $pesoFormatado . ' kg' : 'Não informado';
                 $details['Largura'] = $product->width !== null ? $product->width . ' cm' : 'Não informada';
                 $details['Altura'] = $product->height !== null ? $product->height . ' cm' : 'Não informada';
                 $details['Comprimento'] = $product->length !== null ? $product->length . ' cm' : 'Não informado';

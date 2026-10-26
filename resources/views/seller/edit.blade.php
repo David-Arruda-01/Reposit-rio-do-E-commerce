@@ -274,32 +274,6 @@
                             class="block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white">{{ old('description', $product->description) }}</textarea>
                     </div>
 
-                    {{-- PRODUTO EM DESTAQUE --}}
-                    <div class="mt-6">
-                        <div class="rounded-lg border border-yellow-300 bg-yellow-100 dark:bg-yellow-900/30 p-5">
-                            <label class="flex items-start gap-4 cursor-pointer">
-                                <input
-                                    type="checkbox"
-                                    id="is_featured"
-                                    name="is_featured"
-                                    value="1"
-                                    {{ old('is_featured', $product->is_featured) ? 'checked' : '' }}
-                                    class="mt-1 rounded border-gray-300 text-yellow-500 shadow-sm focus:ring-yellow-500">
-
-                                <div>
-                                    <h4 class="font-bold text-yellow-700 dark:text-yellow-300">
-                                        ★ Produto em Destaque
-                                    </h4>
-
-                                    <p class="mt-1 text-sm text-yellow-700 dark:text-yellow-200">
-                                        Os anúncios destacados aparecem primeiro na Dashboard dos clientes,
-                                        aumentando significativamente sua visibilidade.
-                                    </p>
-                                </div>
-                            </label>
-                        </div>
-                    </div>
-
                     {{-- CUPOM --}}
                     @php($hasCoupon = old(
                     'has_coupon',

@@ -39,6 +39,12 @@ class SellerService extends Model
         $perPage = config('seller.products_per_page', 24);
 
         return Product::where('seller_id', $seller->getAttribute('id'))
+            ->withExists([
+                'featuredPayments as has_active_feature' => fn($query) => $query
+                    ->where('status', 'paid')
+                    ->where('starts_at', '<=', now())
+                    ->where('expires_at', '>', now()),
+            ])
             ->latest()
             ->paginate(
                 $perPage,
@@ -60,6 +66,12 @@ class SellerService extends Model
         $perPage = config('seller.services_per_page', 24);
 
         return Service::where('seller_id', $seller->getAttribute('id'))
+            ->withExists([
+                'featuredPayments as has_active_feature' => fn($query) => $query
+                    ->where('status', 'paid')
+                    ->where('starts_at', '<=', now())
+                    ->where('expires_at', '>', now()),
+            ])
             ->latest()
             ->paginate(
                 $perPage,
@@ -95,7 +107,7 @@ class SellerService extends Model
 
         $validated['user_id'] = Auth::id();
         $validated['seller_id'] = $seller->getAttribute('id');
-        $validated['is_featured'] = $request->has('is_featured');
+        $validated['is_featured'] = false;
         $validated['status_coupon'] =
             $request->has('has_coupon') ? 'Y' : 'N';
 
@@ -140,8 +152,7 @@ class SellerService extends Model
             $validated['image'] = $existingImages[0] ?? null;
         }
 
-        $validated['is_featured'] =
-            $request->has('is_featured');
+        $validated['is_featured'] = false;
 
         $validated['status_coupon'] =
             $request->has('has_coupon') ? 'Y' : 'N';
@@ -178,8 +189,7 @@ class SellerService extends Model
             $validated['image'] = $existingImages[0] ?? null;
         }
 
-        $validated['is_featured'] =
-            $request->has('is_featured');
+        $validated['is_featured'] = false;
 
         $validated['status_coupon'] =
             $request->has('has_coupon') ? 'Y' : 'N';

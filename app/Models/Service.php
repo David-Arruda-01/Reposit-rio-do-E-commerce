@@ -38,6 +38,12 @@ class Service extends Model
         return $this->belongsTo(Seller::class);
     }
 
+    public function featuredPayments()
+    {
+        return $this->hasMany(FeaturedAnnouncementPayment::class, 'announcement_id')
+            ->where('announcement_type', 'service');
+    }
+
     public function user()
     {
         return $this->belongsTo(User::class, 'user_id');

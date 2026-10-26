@@ -3,6 +3,7 @@ services:
     image: devlikeapro/waha:latest
     container_name: waha-local
     restart: unless-stopped
+    shm_size: 1gb
     env_file:
       - ./waha.env
     ports:

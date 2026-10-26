@@ -128,6 +128,14 @@ Use exclusivamente credenciais `TEST-...` enquanto `MERCADO_PAGO_MODE=sandbox`. 
 
 O formulário de simulação local permanece disponível como alternativa de desenvolvimento. Ele não chama o Mercado Pago nem realiza cobranças.
 
+### Destaque pago de anúncios em desenvolvimento
+
+No painel do seller, use **Destacar** ou **Renovar destaque** ao lado de cada produto ou serviço. Cada anúncio tem seu próprio período: 1 dia por R$ 0,25, 1 semana por R$ 0,50, 1 mês por R$ 1,00 ou 1 ano por R$ 10,00. A renovação é manual; uma aprovação simulada ativa o destaque e uma renovação antecipada começa após o vencimento atual.
+
+O checkout de destaque existe apenas nos ambientes `local` e `testing` e não realiza cobrança real. O anúncio só aparece em destaque depois de `APRO` e enquanto o período estiver vigente. Para criar a tabela dessa funcionalidade, execute `php artisan migrate`.
+
+Enquanto houver destaque ativo, o seller pode usar **Cancelar promoção** na listagem. O cancelamento encerra imediatamente o destaque atual e períodos pagos futuros do mesmo anúncio, preserva o histórico e não gera reembolso.
+
 ## Documentação
 
 - [Payment Brick: renderização](https://www.mercadopago.com.br/developers/pt/docs/checkout-bricks/payment-brick/default-rendering)

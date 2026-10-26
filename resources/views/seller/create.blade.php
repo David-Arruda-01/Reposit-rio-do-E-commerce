@@ -101,25 +101,23 @@
 
                             {{-- Categoria --}}
                             <div>
-                                <x-input-label for="category_id" value="Categoria" class="font-bold mb-2" />
+                                <x-input-label for="product_category_name" value="Categoria" class="font-bold mb-2" />
 
-                                <select
-                                    id="category_id"
-                                    name="category_id"
+                                <input
+                                    id="product_category_name"
+                                    name="category_name"
+                                    type="text"
+                                    list="product-category-options"
+                                    maxlength="150"
+                                    value="{{ old('category_name') }}"
+                                    placeholder="Digite ou selecione uma categoria"
                                     required
                                     class="block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white">
-
-                                    <option value="">
-                                        Selecione a categoria
-                                    </option>
-
+                                <datalist id="product-category-options">
                                     @foreach ($productCategories as $category)
-                                    <option value="{{ $category->id }}" {{ old('category_id') == $category->id ? 'selected' : '' }}>
-                                        {{ $category->nome }}
-                                    </option>
+                                    <option value="{{ $category->nome }}"></option>
                                     @endforeach
-
-                                </select>
+                                </datalist>
                             </div>
 
                             {{-- Estoque --}}
@@ -174,25 +172,23 @@
 
                             {{-- Categoria --}}
                             <div>
-                                <x-input-label for="category_id" value="Categoria" class="font-bold mb-2" />
+                                <x-input-label for="service_category_name" value="Categoria" class="font-bold mb-2" />
 
-                                <select
-                                    id="category_id"
-                                    name="category_id"
+                                <input
+                                    id="service_category_name"
+                                    name="category_name"
+                                    type="text"
+                                    list="service-category-options"
+                                    maxlength="150"
+                                    value="{{ old('category_name') }}"
+                                    placeholder="Digite ou selecione uma categoria"
                                     required
                                     class="block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white">
-
-                                    <option value="">
-                                        Selecione a categoria
-                                    </option>
-
+                                <datalist id="service-category-options">
                                     @foreach ($serviceCategories as $category)
-                                    <option value="{{ $category->id }}" {{ old('category_id') == $category->id ? 'selected' : '' }}>
-                                        {{ $category->nome }}
-                                    </option>
+                                    <option value="{{ $category->nome }}"></option>
                                     @endforeach
-
-                                </select>
+                                </datalist>
                             </div>
 
                             {{-- Duração --}}
@@ -281,32 +277,6 @@
                             rows="5"
                             placeholder="Descreva seu produto ou serviço..."
                             class="block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white">{{ old('description') }}</textarea>
-                    </div>
-
-                    {{-- PRODUTO EM DESTAQUE --}}
-                    <div class="mt-6">
-                        <div class="rounded-lg border border-yellow-300 bg-yellow-100 dark:bg-yellow-900/30 p-5">
-                            <label class="flex items-start gap-4 cursor-pointer">
-                                <input
-                                    type="checkbox"
-                                    id="is_featured"
-                                    name="is_featured"
-                                    value="1"
-                                    {{ old('is_featured') ? 'checked' : '' }}
-                                    class="mt-1 rounded border-gray-300 text-yellow-500 shadow-sm focus:ring-yellow-500">
-
-                                <div>
-                                    <h4 class="font-bold text-yellow-700 dark:text-yellow-300">
-                                        ★ Produto em Destaque
-                                    </h4>
-
-                                    <p class="mt-1 text-sm text-yellow-700 dark:text-yellow-200">
-                                        Os anúncios destacados aparecem primeiro na Dashboard dos clientes,
-                                        aumentando significativamente sua visibilidade.
-                                    </p>
-                                </div>
-                            </label>
-                        </div>
                     </div>
 
                     {{-- CUPOM --}}

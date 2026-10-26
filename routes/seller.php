@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\SellerController;
+use App\Http\Controllers\FeaturedAnnouncementController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\MercadoPagoConnectionController;
 use App\Http\Controllers\SellerRefundController;
@@ -22,6 +23,22 @@ Route::middleware(['auth'])->group(function () {
         ->name('seller.orders.refund');
     Route::get('/seller/create', [SellerController::class, 'create'])->name('seller.create');
     Route::post('/seller/store', [SellerController::class, 'store'])->name('seller.store');
+
+    Route::get('/seller/{type}/{announcement}/featured', [FeaturedAnnouncementController::class, 'create'])
+        ->where(['type' => 'product|service', 'announcement' => '[0-9]+'])
+        ->name('seller.featured.create');
+    Route::post('/seller/{type}/{announcement}/featured', [FeaturedAnnouncementController::class, 'store'])
+        ->where(['type' => 'product|service', 'announcement' => '[0-9]+'])
+        ->name('seller.featured.store');
+    Route::post('/seller/{type}/{announcement}/featured/cancel', [FeaturedAnnouncementController::class, 'cancel'])
+        ->where(['type' => 'product|service', 'announcement' => '[0-9]+'])
+        ->name('seller.featured.cancel');
+    Route::get('/seller/featured-payments/{payment}', [FeaturedAnnouncementController::class, 'checkout'])
+        ->whereNumber('payment')
+        ->name('seller.featured.checkout');
+    Route::post('/seller/featured-payments/{payment}/simulate', [FeaturedAnnouncementController::class, 'simulate'])
+        ->whereNumber('payment')
+        ->name('seller.featured.simulate');
 
     Route::get('/seller/product/{product}/edit', [SellerController::class, 'editProduct'])->name('seller.product.edit');
     Route::put('/seller/product/{product}', [SellerController::class, 'updateProduct'])->name('seller.product.update');

@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Product;
 use App\Models\Service;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
@@ -34,6 +35,14 @@ class DashboardService
         |--------------------------------------------------------------------------
         */
 
+        $activeProductFeatures = DB::table('featured_announcement_payments')
+            ->select('announcement_id')
+            ->where('announcement_type', 'product')
+            ->where('status', 'paid')
+            ->where('starts_at', '<=', now())
+            ->where('expires_at', '>', now())
+            ->distinct();
+
         $productsQuery = DB::table('products')
             ->join(
                 'sellers',
@@ -51,7 +60,7 @@ class DashboardService
                 'products.price',
                 'products.image',
                 'products.images',
-                'products.is_featured',
+                DB::raw('CASE WHEN active_product_features.announcement_id IS NULL THEN 0 ELSE 1 END as is_featured'),
                 'products.cupom_description',
                 'products.value_discount',
                 'products.status_coupon',
@@ -59,7 +68,10 @@ class DashboardService
                 'products.updated_at',
 
                 DB::raw("'product' as item_type"),
-            ]);
+            ])
+            ->leftJoinSub($activeProductFeatures, 'active_product_features', function ($join) {
+                $join->on('active_product_features.announcement_id', '=', 'products.id');
+            });
 
         if ($search !== '') {
             $productsQuery->where(function ($query) use ($search) {
@@ -75,6 +87,14 @@ class DashboardService
         | Consulta de Serviços
         |--------------------------------------------------------------------------
         */
+
+        $activeServiceFeatures = DB::table('featured_announcement_payments')
+            ->select('announcement_id')
+            ->where('announcement_type', 'service')
+            ->where('status', 'paid')
+            ->where('starts_at', '<=', now())
+            ->where('expires_at', '>', now())
+            ->distinct();
 
         $servicesQuery = DB::table('services')
             ->join(
@@ -92,7 +112,7 @@ class DashboardService
                 'services.price',
                 'services.image',
                 'services.images',
-                'services.is_featured',
+                DB::raw('CASE WHEN active_service_features.announcement_id IS NULL THEN 0 ELSE 1 END as is_featured'),
                 'services.cupom_description',
                 'services.value_discount',
                 'services.status_coupon',
@@ -100,7 +120,10 @@ class DashboardService
                 'services.updated_at',
 
                 DB::raw("'service' as item_type"),
-            ]);
+            ])
+            ->leftJoinSub($activeServiceFeatures, 'active_service_features', function ($join) {
+                $join->on('active_service_features.announcement_id', '=', 'services.id');
+            });
 
         if ($search !== '') {
             $servicesQuery->where(function ($query) use ($search) {
@@ -220,10 +243,16 @@ class DashboardService
             ->map(function ($item) use ($products, $services) {
 
                 if ($item->item_type === 'product') {
-                    return $products->get($item->id);
+                    $announcement = $products->get($item->id);
+                } else {
+                    $announcement = $services->get($item->id);
                 }
 
-                return $services->get($item->id);
+                if ($announcement instanceof Model) {
+                    $announcement->setAttribute('is_featured', (bool) $item->is_featured);
+                }
+
+                return $announcement;
             })
             ->filter()
             ->values();

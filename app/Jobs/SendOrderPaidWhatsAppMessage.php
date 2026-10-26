@@ -55,7 +55,7 @@ class SendOrderPaidWhatsAppMessage implements ShouldQueue
         }
 
         if (strlen($digits) === 10 || strlen($digits) === 11) {
-            $digits = '55'.$digits;
+            $digits = '55' . $digits;
         } elseif (
             (strlen($digits) !== 12 && strlen($digits) !== 13)
             || ! str_starts_with($digits, '55')
@@ -90,7 +90,7 @@ class SendOrderPaidWhatsAppMessage implements ShouldQueue
 
         try {
             $session = (string) config('services.waha.session', 'default');
-            $contact = $request->get($baseUrl.'/api/contacts/check-exists', [
+            $contact = $request->get($baseUrl . '/api/contacts/check-exists', [
                 'phone' => $digits,
                 'session' => $session,
             ])->throw()->json();
@@ -113,10 +113,10 @@ class SendOrderPaidWhatsAppMessage implements ShouldQueue
                 throw new RuntimeException('WAHA retornou um chatId inválido ao consultar o telefone.');
             }
 
-            $request->post($baseUrl.'/api/sendText', [
+            $request->post($baseUrl . '/api/sendText', [
                 'session' => $session,
                 'chatId' => $chatId,
-                'text' => 'pagamento do pedido '.$order->id.' realizado com sucesso',
+                'text' => $this->messageForRecipient($order, $recipient->id),
             ])->throw();
         } catch (Throwable $exception) {
             Log::error('Falha ao enviar notificação de pagamento pelo WAHA.', [
@@ -135,5 +135,32 @@ class SendOrderPaidWhatsAppMessage implements ShouldQueue
             'order_id' => $order->id,
             'recipient_user_id' => $recipient->id,
         ]);
+    }
+
+    private function messageForRecipient(Order $order, int $recipientUserId): string
+    {
+        if ($recipientUserId === (int) $order->user_id) {
+            return 'pagamento do pedido ' . $order->id . ' realizado com sucesso';
+        }
+
+        $items = $order->items()
+            ->where('seller_id', $recipientUserId)
+            ->get(['itemable_type', 'itemable_id', 'quantity']);
+
+        if ($items->isEmpty()) {
+            return 'pagamento do pedido ' . $order->id . ' realizado com sucesso';
+        }
+
+        $purchasedItems = $items->map(function ($item): string {
+            $itemId = $item->itemable_id;
+
+            return match (strtolower((string) $item->itemable_type)) {
+                'product' => $item->quantity . ' do Produto: ' . $itemId,
+                'service' => 'Serviço: ' . $itemId,
+                default => 'Item: ' . $itemId,
+            };
+        })->implode(', ');
+
+        return 'O cliente ' . $order->user_id . ' comprou ' . $purchasedItems;
     }
 }

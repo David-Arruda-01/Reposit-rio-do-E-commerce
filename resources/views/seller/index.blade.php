@@ -139,29 +139,36 @@
 
                 <div class="overflow-x-auto">
 
-                    <table class="w-full text-left text-sm table-fixed">
+                    <table class="min-w-[960px] w-full text-left text-sm table-fixed">
+                        <colgroup>
+                            <col class="w-[27%]">
+                            <col class="w-[13%]">
+                            <col class="w-[12%]">
+                            <col class="w-[20%]">
+                            <col class="w-[28%]">
+                        </colgroup>
 
                         <thead class="bg-blue-50/50 dark:bg-gray-700/60 text-gray-700 dark:text-gray-200 uppercase text-xs">
 
                             <tr>
 
-                                <th class="p-3 w-1/4">
+                                <th class="p-3">
                                     Produto
                                 </th>
 
-                                <th class="p-3 w-1/5">
+                                <th class="p-3">
                                     Preço
                                 </th>
 
-                                <th class="p-3 w-1/4">
+                                <th class="p-3">
                                     Estoque
                                 </th>
 
-                                <th class="p-3 w-1/4">
+                                <th class="p-3">
                                     Status / Cupom
                                 </th>
 
-                                <th class="p-3 w-1/4 text-right">
+                                <th class="p-3 text-right">
                                     Ações
                                 </th>
 
@@ -285,7 +292,7 @@
 
                     <div>
 
-                        @if ($item->is_featured)
+                        @if ($item->has_active_feature)
 
                         <span class="px-2 py-0.5 bg-yellow-400 text-gray-900 font-bold rounded text-[11px] inline-block">
                             ★ Destaque
@@ -334,7 +341,26 @@
                 {{-- Ações --}}
                 <td class="p-3 text-right">
 
-                    <div class="flex items-center justify-end gap-2">
+                    <div class="flex max-w-full flex-wrap items-center justify-end gap-2">
+
+                        @if (app()->environment(['local', 'testing']))
+                        <a
+                            href="{{ route('seller.featured.create', ['type' => 'product', 'announcement' => $item->id]) }}"
+                            class="inline-flex items-center justify-center px-3 py-1.5 bg-yellow-500 text-gray-950 rounded-md text-xs font-semibold uppercase hover:bg-yellow-400 transition shrink-0">
+                            {{ $item->has_active_feature ? 'Renovar destaque' : 'Destacar' }}
+                        </a>
+                        @if ($item->has_active_feature)
+                        <form
+                            action="{{ route('seller.featured.cancel', ['type' => 'product', 'announcement' => $item->id]) }}"
+                            method="POST"
+                            onsubmit="return confirm('Cancelar a promoção agora? O destaque será encerrado imediatamente e não haverá reembolso.');">
+                            @csrf
+                            <button type="submit" class="inline-flex items-center justify-center whitespace-nowrap px-3 py-1.5 border border-red-300 text-red-700 rounded-md text-xs font-semibold uppercase hover:bg-red-50 transition shrink-0">
+                                Cancelar promoção
+                            </button>
+                        </form>
+                        @endif
+                        @endif
 
                         <a
                             href="{{ route('seller.product.edit', $item) }}"
@@ -423,25 +449,31 @@
 
             <div class="overflow-x-auto">
 
-                <table class="w-full text-left text-sm table-fixed">
+                                    <table class="min-w-[820px] w-full text-left text-sm table-fixed">
+                                        <colgroup>
+                                            <col class="w-[32%]">
+                                            <col class="w-[20%]">
+                                            <col class="w-[20%]">
+                                            <col class="w-[28%]">
+                                        </colgroup>
 
                     <thead class="bg-purple-50/50 dark:bg-gray-700/60 text-gray-700 dark:text-gray-200 uppercase text-xs">
 
                         <tr>
 
-                            <th class="p-3 w-1/4">
+                                            <th class="p-3">
                                 Serviço
                             </th>
 
-                            <th class="p-3 w-1/5">
+                                            <th class="p-3">
                                 Valor / Hora ou Taxa
                             </th>
 
-                            <th class="p-3 w-1/4">
+                                            <th class="p-3">
                                 Status / Cupom
                             </th>
 
-                            <th class="p-3 w-1/4 text-right">
+                                            <th class="p-3 text-right">
                                 Ações
                             </th>
 
@@ -536,7 +568,7 @@
 
                                 <div>
 
-                                    @if ($item->is_featured)
+                                    @if ($item->has_active_feature)
 
                                     <span class="px-2 py-0.5 bg-yellow-400 text-gray-900 font-bold rounded text-[11px] inline-block">
                                         ★ Destaque
@@ -583,7 +615,26 @@
                             {{-- Ações --}}
                             <td class="p-3 text-right">
 
-                                <div class="flex items-center justify-end gap-2">
+                                <div class="flex max-w-full flex-wrap items-center justify-end gap-2">
+
+                                    @if (app()->environment(['local', 'testing']))
+                                    <a
+                                        href="{{ route('seller.featured.create', ['type' => 'service', 'announcement' => $item->id]) }}"
+                                        class="inline-flex items-center justify-center px-3 py-1.5 bg-yellow-500 text-gray-950 rounded-md text-xs font-semibold uppercase hover:bg-yellow-400 transition shrink-0">
+                                        {{ $item->has_active_feature ? 'Renovar destaque' : 'Destacar' }}
+                                    </a>
+                                    @if ($item->has_active_feature)
+                                    <form
+                                        action="{{ route('seller.featured.cancel', ['type' => 'service', 'announcement' => $item->id]) }}"
+                                        method="POST"
+                                        onsubmit="return confirm('Cancelar a promoção agora? O destaque será encerrado imediatamente e não haverá reembolso.');">
+                                        @csrf
+                                        <button type="submit" class="inline-flex items-center justify-center whitespace-nowrap px-3 py-1.5 border border-red-300 text-red-700 rounded-md text-xs font-semibold uppercase hover:bg-red-50 transition shrink-0">
+                                            Cancelar promoção
+                                        </button>
+                                    </form>
+                                    @endif
+                                    @endif
 
                                     <a
                                         href="{{ route('seller.service.edit', $item) }}"

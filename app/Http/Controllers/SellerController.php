@@ -79,6 +79,10 @@ class SellerController extends Controller
 
     public function store(Request $request)
     {
+        $request->merge([
+            'category_name' => trim((string) $request->input('category_name')),
+        ]);
+
         $validated = $request->validate([
             'name' => 'required|string|max:' . $this->sellerConfig['name_max'],
 
@@ -86,13 +90,7 @@ class SellerController extends Controller
 
             'price' => 'required|numeric|min:0',
 
-            'category_id' => [
-                'required',
-                'integer',
-                Rule::exists('categories', 'id')->where(
-                    fn($query) => $query->where('type', $request->input('type'))
-                ),
-            ],
+            'category_name' => 'required|string|max:150',
 
             'stock' => [
                 Rule::requiredIf($request->input('type') === 'product'),
@@ -133,6 +131,22 @@ class SellerController extends Controller
 
         $seller = $this->sellerService
             ->getAuthenticatedSeller();
+
+        $category = Category::where('nome', $validated['category_name'])->first();
+
+        if ($category && $category->type !== $validated['type']) {
+            return back()
+                ->withErrors(['category_name' => 'Esse nome já está cadastrado para outro tipo de anúncio.'])
+                ->withInput();
+        }
+
+        $category ??= Category::create([
+            'nome' => $validated['category_name'],
+            'type' => $validated['type'],
+        ]);
+
+        $validated['category_id'] = $category->id;
+        unset($validated['category_name']);
 
         $this->sellerService->createAnnouncement(
             $validated,
@@ -215,9 +229,6 @@ class SellerController extends Controller
             'existing_images' => 'nullable|array',
             'existing_images.*' => 'string',
             'existing_images_submitted' => 'required|boolean',
-
-            'is_featured' =>
-            'nullable|boolean',
 
             'cupom_description' =>
             'nullable|string|max:50',
@@ -330,9 +341,6 @@ class SellerController extends Controller
             'existing_images' => 'nullable|array',
             'existing_images.*' => 'string',
             'existing_images_submitted' => 'required|boolean',
-
-            'is_featured' =>
-            'nullable|boolean',
 
             'cupom_description' =>
             'nullable|string|max:50',
