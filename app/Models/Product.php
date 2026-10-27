@@ -41,6 +41,7 @@ class Product extends Model
         'price' => 'decimal:2',
         'images' => 'array',
         'value_discount' => 'decimal:2',
+        'admin_suspended_at' => 'datetime',
     ];
 
     public function seller()

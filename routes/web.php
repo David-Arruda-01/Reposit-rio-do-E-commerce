@@ -13,3 +13,4 @@ require __DIR__ . '/seller.php';
 require __DIR__ . '/profile.php';
 require __DIR__ . '/delivery.php';
 require __DIR__ . '/payment.php';
+require __DIR__ . '/admin.php';

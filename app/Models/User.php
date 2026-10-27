@@ -49,6 +49,8 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'is_seller' => 'boolean',
+            'is_admin' => 'boolean',
+            'suspended_at' => 'datetime',
             'cpf' => 'encrypted',     // <-- Criptografado no MySQL
             'phone' => 'encrypted',   // <-- Criptografado no MySQL
             'address' => 'encrypted', // <-- Criptografado no MySQL
@@ -68,5 +70,10 @@ class User extends Authenticatable
     public function services()
     {
         return $this->hasMany(Service::class, 'usuario_id');
+    }
+
+    public function adminActions()
+    {
+        return $this->hasMany(AdminActionLog::class, 'admin_id');
     }
 }

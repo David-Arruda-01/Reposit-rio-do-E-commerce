@@ -50,7 +50,11 @@ class DashboardService
                 '=',
                 'sellers.id'
             )
+            ->join('users as product_owner', 'product_owner.id', '=', 'products.user_id')
+            ->whereNull('product_owner.suspended_at')
+            ->where('products.status', 'ativo')
             ->where('products.stock', '>', 0)
+            ->whereNull('products.admin_suspended_at')
             ->select([
                 'products.id',
                 'products.user_id',
@@ -103,6 +107,9 @@ class DashboardService
                 '=',
                 'sellers.id'
             )
+            ->join('users as service_owner', 'service_owner.id', '=', 'services.user_id')
+            ->whereNull('service_owner.suspended_at')
+            ->whereNull('services.admin_suspended_at')
             ->select([
                 'services.id',
                 'services.user_id',

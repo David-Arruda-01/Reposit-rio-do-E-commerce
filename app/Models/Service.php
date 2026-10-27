@@ -31,6 +31,7 @@ class Service extends Model
         'price' => 'decimal:2',
         'value_discount' => 'decimal:2',
         'images' => 'array',
+        'admin_suspended_at' => 'datetime',
     ];
 
     public function seller()

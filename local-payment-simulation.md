@@ -235,6 +235,10 @@ O comprador e o vendedor precisam ter números brasileiros válidos cadastrados 
 
 O envio usa o endpoint [`POST /api/sendText` da API do WAHA](https://waha.devlike.pro/docs/how-to/send-messages/).
 
+## Painel administrativo
+
+O painel `/admin` é restrito a usuários com `is_admin`. Para promover uma conta existente, defina seu endereço em `ADMIN_EMAILS` no `.env` e execute `php artisan db:seed --class=AdminUserSeeder`. Essa permissão não é aceita pelo cadastro público. Suspensões administrativas são registradas em `admin_action_logs`; os logs técnicos exibidos no painel são paginados e têm dados sensíveis redigidos.
+
 ## Nota
 
 Ao criar um pedido ele não está sendo criado com o seller_id, checkout_group, platform_fee, seller_amount, payment_reference, mercado_pago_preference_id, mercado_pago_idempotency_key, refund_reference, refund_idempotency_key, refunded_at,para registrar a preferencia de pagamento.

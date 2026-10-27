@@ -20,6 +20,12 @@
                         {{ __('Seller') }}
                     </x-nav-link>
 
+                    @if (Auth::user()->is_admin)
+                    <x-nav-link :href="route('admin.dashboard')" :active="request()->routeIs('admin.*')">
+                        {{ __('Admin') }}
+                    </x-nav-link>
+                    @endif
+
                     <!-- Link do Carrinho (Desktop) -->
                     <x-nav-link :href="route('cart.index')" :active="request()->routeIs('cart.*')">
                         {{ __('Cart') }}
@@ -61,7 +67,7 @@
                             @csrf
 
                             <x-dropdown-link :href="route('logout')"
-                                    onclick="event.preventDefault();
+                                onclick="event.preventDefault();
                                                 this.closest('form').submit();">
                                 {{ __('Log Out') }}
                             </x-dropdown-link>
@@ -93,6 +99,12 @@
                 {{ __('Seller') }}
             </x-responsive-nav-link>
 
+            @if (Auth::user()->is_admin)
+            <x-responsive-nav-link :href="route('admin.dashboard')" :active="request()->routeIs('admin.*')">
+                {{ __('Admin') }}
+            </x-responsive-nav-link>
+            @endif
+
             <!-- Link do Carrinho (Mobile) -->
             <x-responsive-nav-link :href="route('cart.index')" :active="request()->routeIs('cart.*')">
                 🛒 {{ __('Carrinho') }}
@@ -116,7 +128,7 @@
                     @csrf
 
                     <x-responsive-nav-link :href="route('logout')"
-                            onclick="event.preventDefault();
+                        onclick="event.preventDefault();
                                         this.closest('form').submit();">
                         {{ __('Log Out') }}
                     </x-responsive-nav-link>
