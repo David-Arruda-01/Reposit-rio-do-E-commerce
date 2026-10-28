@@ -116,7 +116,7 @@ class AdminController extends Controller
                 ->orderByDesc('created_at')
                 ->orderByDesc('announcement_type')
                 ->orderByDesc('id')
-                ->paginate(25)
+                ->paginate(6)
                 ->withQueryString(),
             'filters' => $filters,
         ]);

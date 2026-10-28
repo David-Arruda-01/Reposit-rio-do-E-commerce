@@ -7,6 +7,9 @@
 
             <form method="GET" action="{{ route('dashboard') }}" class="flex w-full min-w-0 items-center gap-2 sm:w-80">
                 <label for="dashboard-search" class="sr-only">Buscar produtos e serviços</label>
+                @if(request()->filled('category_id'))
+                    <input type="hidden" name="category_id" value="{{ request('category_id') }}">
+                @endif
                 <div class="relative min-w-0 flex-1">
                     <input
                         id="dashboard-search"
@@ -22,15 +25,31 @@
                     </svg>
                 </div>
                 @if(request()->filled('search'))
-                    <a href="{{ route('dashboard') }}" class="shrink-0 text-xs font-medium text-gray-500 hover:text-gray-700" aria-label="Limpar busca">Limpar</a>
+                    <a href="{{ route('dashboard', request()->only('category_id')) }}" class="shrink-0 text-xs font-medium text-gray-500 hover:text-gray-700" aria-label="Limpar busca">Limpar</a>
                 @endif
             </form>
         </div>
     </x-slot>
 
     <div class="py-12">
-        <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
-            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
+        <div class="mx-auto w-full max-w-none px-4 sm:px-6 lg:px-8">
+            <div class="grid grid-cols-1 gap-4 xl:grid-cols-[clamp(180px,17vw,260px)_minmax(0,1fr)_clamp(180px,17vw,260px)]">
+                <aside class="hidden flex-col gap-3 xl:flex" aria-label="Banners à esquerda">
+                    @foreach (['left-top', 'left-middle', 'left-bottom'] as $position)
+                    @php $banner = $banners->get($position); @endphp
+                    @include('dashboard.partials.banner-slot', ['banner' => $banner])
+                    @endforeach
+                </aside>
+
+                <main class="min-w-0">
+                    @if($selectedCategory)
+                    <div class="mb-5 flex flex-wrap items-center justify-between gap-2 rounded-md border border-indigo-100 bg-indigo-50 px-4 py-3">
+                        <p class="text-sm text-indigo-900">Exibindo produtos e serviços da categoria <strong>{{ $selectedCategory->nome }}</strong>.</p>
+                        <a href="{{ route('dashboard') }}" class="text-sm font-semibold text-indigo-700 hover:underline">Ver todas as categorias</a>
+                    </div>
+                    @endif
+
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 @forelse($products as $product)
                 @php
                 $isService = $product instanceof \App\Models\Service;
@@ -101,9 +120,9 @@
 
                     <div>
                         @if($product->image)
-                        <img src="{{ asset('storage/' . $product->image) }}" class="w-full h-48 object-cover">
+                        <img src="{{ asset('storage/' . $product->image) }}" class="w-full h-40 object-cover">
                         @else
-                        <div class="w-full h-48 bg-gray-100 flex items-center justify-center text-gray-400">Sem Foto</div>
+                        <div class="w-full h-40 bg-gray-100 flex items-center justify-center text-gray-400">Sem Foto</div>
                         @endif
 
                         <div class="p-4">
@@ -155,7 +174,11 @@
                 </div>
                 @empty
                 <div class="col-span-full bg-white p-6 text-center text-gray-500 rounded">
-                    @if(request()->filled('search'))
+                    @if($selectedCategory && request()->filled('search'))
+                        Nenhum produto ou serviço encontrado para “{{ request('search') }}” na categoria {{ $selectedCategory->nome }}.
+                    @elseif($selectedCategory)
+                        Nenhum produto ou serviço encontrado na categoria {{ $selectedCategory->nome }}.
+                    @elseif(request()->filled('search'))
                         Nenhum produto ou serviço encontrado para “{{ request('search') }}”.
                     @else
                         Nenhum produto ou serviço disponível no momento.
@@ -168,6 +191,15 @@
 
             <div class="mt-6">
                 {{ $products->links() }}
+            </div>
+                </main>
+
+                <aside class="hidden flex-col gap-3 xl:flex" aria-label="Banners à direita">
+                    @foreach (['right-top', 'right-middle', 'right-bottom'] as $position)
+                    @php $banner = $banners->get($position); @endphp
+                    @include('dashboard.partials.banner-slot', ['banner' => $banner])
+                    @endforeach
+                </aside>
             </div>
         </div>
     </div>

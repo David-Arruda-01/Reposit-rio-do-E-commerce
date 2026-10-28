@@ -3,6 +3,7 @@
         @foreach ([
         'dashboard' => ['label' => 'Visão geral', 'route' => 'admin.dashboard'],
         'announcements' => ['label' => 'Anúncios', 'route' => 'admin.announcements'],
+        'banners' => ['label' => 'Banners', 'route' => 'admin.banners'],
         'users' => ['label' => 'Usuários', 'route' => 'admin.users'],
         'logs' => ['label' => 'Logs', 'route' => 'admin.logs'],
         ] as $key => $item)

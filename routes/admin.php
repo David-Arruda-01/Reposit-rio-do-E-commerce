@@ -1,9 +1,17 @@
 <?php
 
 use App\Http\Controllers\AdminController;
+use App\Http\Controllers\AdminDashboardBannerController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(function () {
+    Route::get('/banners', [AdminDashboardBannerController::class, 'index'])->name('banners');
+    Route::put('/banners/{position}', [AdminDashboardBannerController::class, 'save'])
+        ->where('position', 'left-top|left-middle|left-bottom|right-top|right-middle|right-bottom')
+        ->name('banners.save');
+    Route::delete('/banners/{position}', [AdminDashboardBannerController::class, 'destroy'])
+        ->where('position', 'left-top|left-middle|left-bottom|right-top|right-middle|right-bottom')
+        ->name('banners.destroy');
     Route::get('/announcements', [AdminController::class, 'announcements'])->name('announcements');
     Route::post('/announcements/{type}/{announcement}/suspend', [AdminController::class, 'suspendAnnouncement'])
         ->where(['type' => 'product|service', 'announcement' => '[0-9]+'])

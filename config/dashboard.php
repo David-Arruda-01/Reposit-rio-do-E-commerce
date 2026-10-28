@@ -12,7 +12,6 @@ return [
     |
     */
 
-    'per_page' => 24,
+    'per_page' => 12,
 
 ];
-

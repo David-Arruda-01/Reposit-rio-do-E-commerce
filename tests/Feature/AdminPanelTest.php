@@ -158,8 +158,11 @@ class AdminPanelTest extends TestCase
         $this->actingAs($admin)
             ->get(route('admin.announcements', ['page' => 2]))
             ->assertOk()
-            ->assertSee('Announcement page 00')
-            ->assertDontSee('Announcement page 25');
+            ->assertSee('Announcement page 19')
+            ->assertSee('Announcement page 14')
+            ->assertDontSee('Announcement page 13')
+            ->assertDontSee('Announcement page 25')
+            ->assertDontSee('Announcement page 00');
 
         $this->actingAs($admin)
             ->get(route('admin.users', ['page' => 2]))

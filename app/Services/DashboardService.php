@@ -27,7 +27,7 @@ class DashboardService
         $perPage = config('dashboard.per_page', 12);
 
         $search = trim((string) $request->input('search', ''));
-
+        $categoryId = $request->input('category_id');
 
         /*
         |--------------------------------------------------------------------------
@@ -84,7 +84,9 @@ class DashboardService
                     ->orWhere('sellers.name', 'like', "%{$search}%");
             });
         }
-
+        if ($categoryId !== null) {
+            $productsQuery->where('products.category_id', $categoryId);
+        }
 
         /*
         |--------------------------------------------------------------------------
@@ -139,7 +141,9 @@ class DashboardService
                     ->orWhere('sellers.name', 'like', "%{$search}%");
             });
         }
-
+        if ($categoryId !== null) {
+            $servicesQuery->where('services.category_id', $categoryId);
+        }
 
         /*
         |--------------------------------------------------------------------------
@@ -148,7 +152,6 @@ class DashboardService
         */
 
         $itemsQuery = $productsQuery->unionAll($servicesQuery);
-
 
         /*
         |--------------------------------------------------------------------------
@@ -181,7 +184,6 @@ class DashboardService
 
             ->orderByDesc('items.id');
 
-
         /*
         |--------------------------------------------------------------------------
         | Paginação feita diretamente pelo banco
@@ -193,8 +195,7 @@ class DashboardService
             ['*'],
             'page',
             $request->input('page', 1)
-        )->appends($request->only('search'));
-
+        )->appends($request->only('search', 'category_id'));
 
         /*
         |--------------------------------------------------------------------------
@@ -214,7 +215,6 @@ class DashboardService
             ->pluck('id')
             ->values();
 
-
         /*
         |--------------------------------------------------------------------------
         | Carrega os Models reais dos Produtos
@@ -226,7 +226,6 @@ class DashboardService
             ->get()
             ->keyBy('id');
 
-
         /*
         |--------------------------------------------------------------------------
         | Carrega os Models reais dos Serviços
@@ -237,7 +236,6 @@ class DashboardService
             ->whereIn('id', $serviceIds)
             ->get()
             ->keyBy('id');
-
 
         /*
         |--------------------------------------------------------------------------
@@ -264,7 +262,6 @@ class DashboardService
             ->filter()
             ->values();
 
-
         /*
         |--------------------------------------------------------------------------
         | Substitui a coleção do paginator
@@ -272,7 +269,6 @@ class DashboardService
         */
 
         $paginator->setCollection($items);
-
 
         return $paginator;
     }
