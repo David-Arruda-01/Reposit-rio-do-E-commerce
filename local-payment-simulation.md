@@ -239,6 +239,14 @@ O envio usa o endpoint [`POST /api/sendText` da API do WAHA](https://waha.devlik
 
 O painel `/admin` é restrito a usuários com `is_admin`. Para promover uma conta existente, defina seu endereço em `ADMIN_EMAILS` no `.env` e execute `php artisan db:seed --class=AdminUserSeeder`. Essa permissão não é aceita pelo cadastro público. Suspensões administrativas são registradas em `admin_action_logs`; os logs técnicos exibidos no painel são paginados e têm dados sensíveis redigidos.
 
+ADMIN_EMAILS só promove contas existentes; não cria o usuário nem define a senha.
+
+Se ainda não existe, abra /register e crie uma conta com admin@example.com e a senha password.
+Na raiz do projeto, rode:
+
+php artisan config:clear
+php artisan db:seed --class=AdminUserSeeder
+
 ## Nota
 
 Ao criar um pedido ele não está sendo criado com o seller_id, checkout_group, platform_fee, seller_amount, payment_reference, mercado_pago_preference_id, mercado_pago_idempotency_key, refund_reference, refund_idempotency_key, refunded_at,para registrar a preferencia de pagamento.
