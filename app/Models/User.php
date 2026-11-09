@@ -69,7 +69,7 @@ class User extends Authenticatable
 
     public function services()
     {
-        return $this->hasMany(Service::class, 'usuario_id');
+        return $this->hasMany(Service::class, 'user_id');
     }
 
     public function adminActions()

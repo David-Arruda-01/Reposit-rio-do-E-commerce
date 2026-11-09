@@ -187,7 +187,7 @@ As credenciais e endpoints de Mercado Pago e WAHA devem ser definidos por config
 ## 9. Pontos de atenção e evolução
 
 - Antes de habilitar pagamentos reais, revisar e configurar os ambientes, credenciais, URLs de retorno e webhooks de produção.
-- O relacionamento `User::services()` declara a chave `usuario_id`, enquanto a migration da tabela de serviços utiliza `user_id`. Recomenda-se validar e alinhar esse relacionamento para evitar consultas incorretas.
+- O relacionamento `User::services()` utiliza `user_id`, em alinhamento com a migration da tabela de serviços.
 - O seeder de demonstração cria conteúdo sintético para visualização e não deve ser confundido com registros de operação real.
 - Recomenda-se executar a suíte de testes e os builds do frontend antes de publicar mudanças, além de complementar a documentação com dados institucionais e evidências da residência, se exigidos pela instituição.
 
