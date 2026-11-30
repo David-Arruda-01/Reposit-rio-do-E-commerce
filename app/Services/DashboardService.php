@@ -111,6 +111,7 @@ class DashboardService
             )
             ->join('users as service_owner', 'service_owner.id', '=', 'services.user_id')
             ->whereNull('service_owner.suspended_at')
+            ->where('services.status', 'ativo')
             ->whereNull('services.admin_suspended_at')
             ->select([
                 'services.id',

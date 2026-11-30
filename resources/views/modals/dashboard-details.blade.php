@@ -33,6 +33,7 @@
         const closeButton = document.getElementById('details-modal-close');
         const title = document.getElementById('details-modal-title');
         const type = document.getElementById('details-modal-type');
+        const adminOnlyFields = new Set(['ID', 'Usuário responsável', 'Status']);
         const images = document.getElementById('details-modal-images');
         const noImage = document.getElementById('details-modal-no-image');
         const fields = document.getElementById('details-modal-fields');
@@ -82,6 +83,12 @@
                     heading.className = 'text-xs font-semibold uppercase tracking-wide text-gray-500';
                     content.className = 'mt-1 break-words text-sm text-gray-900';
                     heading.textContent = label;
+                    if (adminOnlyFields.has(label)) {
+                        const visibilityTag = document.createElement('span');
+                        visibilityTag.className = 'ml-2 inline-flex rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold normal-case tracking-normal text-amber-800';
+                        visibilityTag.textContent = 'visibilidade: admin';
+                        heading.append(visibilityTag);
+                    }
                     content.textContent = value ?? 'Não informado';
                     wrapper.append(heading, content);
                     return wrapper;

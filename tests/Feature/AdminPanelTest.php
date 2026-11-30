@@ -6,6 +6,7 @@ use App\Models\AdminActionLog;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\Seller;
+use App\Models\Service;
 use App\Models\User;
 use App\Services\AdminLogReader;
 use Database\Seeders\AdminUserSeeder;
@@ -80,6 +81,26 @@ class AdminPanelTest extends TestCase
 
         $this->assertNull($product->fresh()->admin_suspended_at);
         $this->assertSame(2, AdminActionLog::query()->where('subject_type', 'product')->count());
+    }
+
+    public function test_admin_announcement_status_filter_uses_service_status(): void
+    {
+        $admin = $this->createAdmin();
+        $owner = User::factory()->create();
+        $service = $this->createService($owner);
+        $this->assertSame('ativo', $service->fresh()->status);
+        $service->update(['status' => 'inativo']);
+
+        $this->actingAs($admin)
+            ->get(route('admin.announcements', ['type' => 'service', 'status' => 'inactive']))
+            ->assertOk()
+            ->assertSee('Serviço inativo')
+            ->assertSee('Inativo');
+
+        $this->actingAs($admin)
+            ->get(route('admin.announcements', ['type' => 'service', 'status' => 'active']))
+            ->assertOk()
+            ->assertDontSee('Serviço inativo');
     }
 
     public function test_admin_can_suspend_a_user_and_the_next_request_ends_their_session(): void
@@ -218,6 +239,23 @@ class AdminPanelTest extends TestCase
             'description' => 'Descrição de teste',
             'price' => 10,
             'status' => 'ativo',
+        ]);
+    }
+
+    private function createService(User $owner): Service
+    {
+        $seller = Seller::create(['user_id' => $owner->id, 'name' => $owner->name]);
+        $category = Category::create(['nome' => 'Admin service category ' . $owner->id, 'type' => 'service']);
+
+        return Service::create([
+            'user_id' => $owner->id,
+            'seller_id' => $seller->id,
+            'category_id' => $category->id,
+            'name' => 'Serviço inativo',
+            'description' => 'Descrição de teste',
+            'price' => 10,
+            'duration' => 60,
+            'localAtendimento' => 'online',
         ]);
     }
 }

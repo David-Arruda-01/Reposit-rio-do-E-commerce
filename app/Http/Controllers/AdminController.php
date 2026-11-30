@@ -28,6 +28,7 @@ class AdminController extends Controller
                 ->whereHas('user', fn($query) => $query->whereNull('suspended_at'))
                 ->count()
                 + Service::query()
+                ->where('status', 'ativo')
                 ->whereNull('admin_suspended_at')
                 ->whereHas('user', fn($query) => $query->whereNull('suspended_at'))
                 ->count(),
@@ -81,7 +82,7 @@ class AdminController extends Controller
                 's.price',
                 's.image',
                 's.images',
-                DB::raw("'ativo' as publication_status"),
+                's.status as publication_status',
                 's.admin_suspended_at',
                 's.admin_suspension_reason',
                 'owner.id as seller_user_id',

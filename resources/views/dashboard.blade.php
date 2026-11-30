@@ -53,17 +53,30 @@
                 @forelse($products as $product)
                 @php
                 $isService = $product instanceof \App\Models\Service;
+                $isAdmin = (bool) auth()->user()->is_admin;
                 $imagePaths = $product->images ?: ($product->image ? [$product->image] : []);
                 $imageUrls = collect($imagePaths)->map(fn ($path) => asset('storage/' . $path))->values()->all();
                 $details = [
                 'Tipo' => $isService ? 'Serviço' : 'Produto',
-                'ID' => $product->id,
-                'Usuário responsável' => $product->user_id,
+                ];
+
+                if ($isAdmin) {
+                    $details['ID'] = $product->id;
+                    $details['Usuário responsável'] = $product->user_id;
+                }
+
+                $details += [
                 'Categoria' => $product->category_id,
                 'Nome' => $product->name,
                 'Descrição' => $product->description,
                 'Preço' => 'R$ ' . number_format($product->price, 2, ',', '.'),
-                'Status' => $product->status,
+                ];
+
+                if ($isAdmin) {
+                    $details['Status'] = $product->status;
+                }
+
+                $details += [
                 'Destaque' => $product->is_featured ? 'Sim' : 'Não',
                 'Cupom' => $product->cupom_description ?: 'Não informado',
                 'Desconto' => $product->value_discount !== null

@@ -279,6 +279,32 @@
                             class="block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white">{{ old('description') }}</textarea>
                     </div>
 
+                    @if (app()->environment(['local', 'testing']))
+                    <div class="mt-6 rounded-lg border border-indigo-200 bg-indigo-50 p-5 dark:border-indigo-800 dark:bg-indigo-900/20">
+                        <label for="feature_after_create" class="flex cursor-pointer items-start gap-4">
+                            <input
+                                type="checkbox"
+                                name="feature_after_create"
+                                id="feature_after_create"
+                                value="1"
+                                {{ old('feature_after_create') ? 'checked' : '' }}
+                                class="mt-1 rounded border-gray-300 text-indigo-600 shadow-sm focus:ring-indigo-500">
+
+                            <div>
+                                <h4 class="font-bold text-indigo-900 dark:text-indigo-200">
+                                    Quero ver as opções para destacar este anúncio
+                                </h4>
+                                <p class="mt-1 text-sm text-indigo-800 dark:text-indigo-300">
+                                    Depois de cadastrar, você poderá escolher um período, incluindo 1 mês. A etapa seguinte é uma simulação local: não há cobrança real nem renovação automática.
+                                </p>
+                            </div>
+                        </label>
+                        @error('feature_after_create')
+                            <p class="mt-2 text-sm text-red-600">{{ $message }}</p>
+                        @enderror
+                    </div>
+                    @endif
+
                     {{-- CUPOM --}}
                     <div class="mt-6 rounded-lg border border-yellow-300 bg-yellow-100 dark:bg-yellow-900/30 p-5">
 

@@ -127,7 +127,17 @@ class SellerController extends Controller
 
             'value_discount' =>
             'nullable|numeric|min:0',
+
+            'feature_after_create' => 'nullable|boolean',
         ]);
+
+        $featureAfterCreate = $request->boolean('feature_after_create');
+
+        if ($featureAfterCreate && !app()->environment(['local', 'testing'])) {
+            return back()
+                ->withErrors(['feature_after_create' => 'A simulação de destaque não está disponível neste ambiente.'])
+                ->withInput();
+        }
 
         $seller = $this->sellerService
             ->getAuthenticatedSeller();
@@ -147,12 +157,20 @@ class SellerController extends Controller
 
         $validated['category_id'] = $category->id;
         unset($validated['category_name']);
+        unset($validated['feature_after_create']);
 
-        $this->sellerService->createAnnouncement(
+        $announcement = $this->sellerService->createAnnouncement(
             $validated,
             $request,
             $seller
         );
+
+        if ($featureAfterCreate) {
+            return redirect()->route('seller.featured.create', [
+                'type' => $validated['type'],
+                'announcement' => (int) $announcement->getKey(),
+            ]);
+        }
 
         return redirect()
             ->route('seller.index')

@@ -92,7 +92,7 @@ class SellerService extends Model
         array $validated,
         Request $request,
         Seller $seller
-    ): void {
+    ): Product|Service {
 
         if ($request->hasFile('images')) {
             $maxImages = config('seller.validation.images_max', 10);
@@ -117,10 +117,10 @@ class SellerService extends Model
 
         if ($type === 'service') {
             unset($validated['stock'], $validated['peso'], $validated['width'], $validated['height'], $validated['length']);
-            Service::create($validated);
-        } else {
-            Product::create($validated);
+            return Service::create($validated);
         }
+
+        return Product::create($validated);
     }
 
 
